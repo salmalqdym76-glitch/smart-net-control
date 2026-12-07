@@ -428,9 +428,13 @@
 
   function calcRemainingDays(client) {
     if (!client) return 0;
-    const total = Number(client.days || 0);
-    const startMs = client.startDate ? new Date(client.startDate).getTime() : Date.now();
-    if (Number.isNaN(startMs)) return total;
+    if (typeof client.remainingDays === "number" && !Number.isNaN(client.remainingDays)) {
+      return Math.max(0, Math.floor(client.remainingDays));
+    }
+    const total = Number(client.days ?? 30);
+    if (!client.startDate) return Math.max(0, total);
+    const startMs = new Date(client.startDate).getTime();
+    if (Number.isNaN(startMs)) return Math.max(0, total);
     const elapsed = Math.floor((Date.now() - startMs) / 86400000);
     return Math.max(0, total - Math.max(0, elapsed));
   }
