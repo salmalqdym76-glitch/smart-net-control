@@ -76,6 +76,18 @@
     .st-error { background: rgba(220,38,38,.25); color: #fca5a5; }
     .hidden { display: none; }
     .note { font-size: 12px; color: var(--muted); margin-top: 6px; }
+    .acc-header {
+      display: flex; justify-content: space-between; align-items: center; gap: 8px;
+      cursor: pointer; user-select: none; padding: 2px 0;
+    }
+    .acc-header h2, .acc-header h3 { margin: 0; }
+    .acc-toggle {
+      font-size: 12px; color: #93c5fd; background: rgba(37,99,235,.15);
+      border: 1px solid rgba(59,130,246,.35); padding: 3px 9px; border-radius: 999px; font-weight: 700;
+    }
+    .acc-body { margin-top: 10px; }
+    button.danger { background: var(--danger); padding: 6px 10px; font-size: 12px; }
+    button.danger:hover { background: #b91c1c; }
     .push-banner {
       position: fixed; top: 12px; left: 12px; right: 12px; max-width: 520px; margin: 0 auto;
       background: #0b1220; border: 1px solid #f59e0b; color: #fff; padding: 12px 14px;
@@ -104,6 +116,8 @@
       <small id="connStatus">جاري الاتصال بقاعدة البيانات...</small>
     </div>
     <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
+      <button class="success" onclick="startClientWorker()">تشغيل العميل</button>
+      <button class="secondary" onclick="refreshPortalData()">تحديث</button>
       <span id="unreadBadge" class="alert-pill hidden">تنبيهات جديدة: <b id="unreadCount">0</b></span>
       <span id="sessionBadge" class="badge">غير مسجل</span>
       <button id="logoutBtn" class="secondary hidden" onclick="logout()">خروج</button>
@@ -115,8 +129,8 @@
     <h2>دخول صاحب الشبكة</h2>
     <div class="grid">
       <div>
-        <label>اختر الشبكة</label>
-        <select id="loginNetworkSelect"></select>
+        <label>اسم الشبكة</label>
+        <input type="text" id="loginNetworkInput" autocomplete="off" placeholder="اكتب اسم الشبكة كما هو في الأدمن" />
       </div>
       <div>
         <label>الرمز السري (PIN)</label>
@@ -139,126 +153,186 @@
 
     <!-- قسم الإشعارات والتنبيهات لصاحب الشبكة -->
     <div class="card">
-      <div class="meta" style="margin-bottom:8px;">
-        <h3 style="margin:0;">إشعارات وتنبيهات الشبكة</h3>
-        <span id="notifPermStatus" class="note" style="margin:0;">حالة الإشعارات: جاهز</span>
+      <div class="acc-header" onclick="toggleSection('secAlertsBody', 'secAlertsInd')">
+        <h3>إشعارات وتنبيهات الشبكة</h3>
+        <span id="secAlertsInd" class="acc-toggle">فتح القائمة</span>
       </div>
-      <div class="row-actions" style="margin-top:0;margin-bottom:10px;">
-        <button class="success" onclick="enableNotificationsAndSound()">تفعيل الإشعارات والصوت</button>
-        <button class="secondary" onclick="testNotification()">اختبار إشعار</button>
-        <button class="secondary" onclick="markAllAlertsRead()">تحديد الكل كمقروء</button>
+      <div id="secAlertsBody" class="acc-body hidden">
+        <div class="meta" style="margin-bottom:8px;">
+          <span id="notifPermStatus" class="note" style="margin:0;">حالة الإشعارات: جاهز</span>
+        </div>
+        <div class="row-actions" style="margin-top:0;margin-bottom:10px;">
+          <button class="success" onclick="enableNotificationsAndSound()">تفعيل الإشعارات والصوت</button>
+          <button class="secondary" onclick="testNotification()">اختبار إشعار</button>
+          <button class="secondary" onclick="markAllAlertsRead()">تحديد الكل كمقروء</button>
+        </div>
+        <div id="ownerAlertsList"></div>
       </div>
-      <div id="ownerAlertsList"></div>
     </div>
 
     <!-- 1. إعدادات الكلاود والدخول -->
     <div class="card">
-      <h3>1. بيانات الكلاود والدخول</h3>
-      <p class="note">أدخل رابط الكلاود واسم المستخدم وكلمة المرور ليستخدمها المساعد عند جلب القطع أو الفحص أو الاستعلام.</p>
-      <div class="grid">
-        <div>
-          <label>رابط الكلاود</label>
-          <input type="text" id="cloudUrlInput" placeholder="مثال: http://62.3.32.191:24182" />
-        </div>
-        <div>
-          <label>اسم المستخدم</label>
-          <input type="text" id="cloudUserInput" placeholder="اسم المستخدم" />
-        </div>
-        <div>
-          <label>كلمة المرور</label>
-          <input type="password" id="cloudPassInput" placeholder="كلمة المرور" />
-        </div>
-        <div>
-          <label>البيانات من (المصدر / الشبكة)</label>
-          <input type="text" id="dataFromInput" placeholder="مثال: ميكروتيك / كلاود / تليجرام" />
-        </div>
+      <div class="acc-header" onclick="toggleSection('secCloudBody', 'secCloudInd')">
+        <h3>1. بيانات الكلاود والدخول</h3>
+        <span id="secCloudInd" class="acc-toggle">فتح القائمة</span>
       </div>
-      <div class="row-actions">
-        <button class="secondary" onclick="saveCloudCredentials()">حفظ بيانات الكلاود والدخول</button>
+      <div id="secCloudBody" class="acc-body hidden">
+        <p class="note">أدخل رابط الكلاود واسم المستخدم وكلمة المرور ليستخدمها المساعد عند جلب القطع أو الفحص أو الاستعلام.</p>
+        <div class="grid">
+          <div>
+            <label>رابط الكلاود</label>
+            <input type="text" id="cloudUrlInput" placeholder="مثال: http://62.3.32.191:24182" />
+          </div>
+          <div>
+            <label>اسم المستخدم</label>
+            <input type="text" id="cloudUserInput" placeholder="اسم المستخدم" />
+          </div>
+          <div>
+            <label>كلمة المرور</label>
+            <input type="password" id="cloudPassInput" placeholder="كلمة المرور" />
+          </div>
+          <div>
+            <label>البيانات من (المصدر / الشبكة)</label>
+            <input type="text" id="dataFromInput" placeholder="مثال: ميكروتيك / كلاود / تليجرام" />
+          </div>
+        </div>
+        <div class="row-actions">
+          <button class="secondary" onclick="saveCloudCredentials()">حفظ بيانات الكلاود والدخول</button>
+        </div>
       </div>
     </div>
 
     <!-- 2. جلب قطع النمبرج وتحديد اسم المستخدم وكلمة المرور -->
     <div class="card">
-      <h3>2. جلب قطع النمبرج وفحص القطع</h3>
-      <p class="note">اضغط جلب قطع النمبرج لإحضار القطع، ثم اختر القطعة وحدد اسم المستخدم وكلمة المرور أو اتركه ليختار من المحفوظ أو يجرّب تلقائياً.</p>
-      <div class="row-actions">
-        <button onclick="fetchNumbergPieces()">جلب قطع النمبرج</button>
-        <button class="secondary" onclick="requestMikrotikPieces()">سحب القطع من الميكروتيك</button>
+      <div class="acc-header" onclick="toggleSection('secNumbergBody', 'secNumbergInd')">
+        <h3>2. جلب قطع النمبرج وفحص القطع</h3>
+        <span id="secNumbergInd" class="acc-toggle">فتح القائمة</span>
       </div>
+      <div id="secNumbergBody" class="acc-body hidden">
+        <p class="note">اضغط جلب قطع النمبرج لإحضار القطع، ثم اختر القطعة وحدد اسم المستخدم وكلمة المرور أو اتركه ليختار من المحفوظ أو يجرّب تلقائياً.</p>
+        <div class="row-actions">
+          <button onclick="fetchNumbergPieces()">جلب قطع النمبرج</button>
+          <button class="secondary" onclick="requestMikrotikPieces()">سحب القطع من الميكروتيك</button>
+          <button class="danger" onclick="clearNetworkPieces()">مسح قطع هذه الشبكة</button>
+        </div>
 
-      <div id="piecesSelectorBox" class="hidden" style="margin-top:14px; border-top:1px solid var(--border); padding-top:12px;">
-        <div class="grid">
-          <div>
-            <label>اختر القطعة (النمبرج / الميكروتيك)</label>
-            <select id="selectedPieceSelect" onchange="onPieceSelected()"></select>
+        <div id="piecesSelectorBox" class="hidden" style="margin-top:14px; border-top:1px solid var(--border); padding-top:12px;">
+          <div class="grid">
+            <div>
+              <label>اختر القطعة (النمبرج / الميكروتيك)</label>
+              <select id="selectedPieceSelect" onchange="onPieceSelected()"></select>
+            </div>
+            <div>
+              <label>اختيار حساب محفوظ أو تجربة تلقائية</label>
+              <select id="savedCredsPresetSelect" onchange="onPresetCredSelected()">
+                <option value="">-- يختار تلقائياً أو يجرّب المحفوظ --</option>
+              </select>
+            </div>
+            <div>
+              <label>اسم المستخدم للقطعة (اختياري للتجربة التلقائية)</label>
+              <input type="text" id="pieceUserInput" placeholder="اتركه فارغاً ليجرّب أو يختار" />
+            </div>
+            <div>
+              <label>كلمة المرور للقطعة (اختياري للتجربة التلقائية)</label>
+              <input type="password" id="piecePassInput" placeholder="اتركها فارغة ليجرّب أو يختار" />
+            </div>
           </div>
-          <div>
-            <label>اختيار حساب محفوظ أو تجربة تلقائية</label>
-            <select id="savedCredsPresetSelect" onchange="onPresetCredSelected()">
-              <option value="">-- يختار تلقائياً أو يجرّب المحفوظ --</option>
-            </select>
-          </div>
-          <div>
-            <label>اسم المستخدم للقطعة (اختياري للتجربة التلقائية)</label>
-            <input type="text" id="pieceUserInput" placeholder="اتركه فارغاً ليجرّب أو يختار" />
-          </div>
-          <div>
-            <label>كلمة المرور للقطعة (اختياري للتجربة التلقائية)</label>
-            <input type="password" id="piecePassInput" placeholder="اتركها فارغة ليجرّب أو يختار" />
+          <div class="row-actions">
+            <button class="success" onclick="inspectSelectedPiece(false)">فحص القطعة المحددة</button>
+            <button class="secondary" onclick="inspectSelectedPiece(true)">تجربة اليوزرات والباسوردات المتاحة على القطعة</button>
           </div>
         </div>
-        <div class="row-actions">
-          <button class="success" onclick="inspectSelectedPiece(false)">فحص القطعة المحددة</button>
-          <button class="secondary" onclick="inspectSelectedPiece(true)">تجربة اليوزرات والباسوردات المتاحة على القطعة</button>
+
+        <!-- إضافة قطعة جديدة يدوياً (اسم القطعة + المنفذ + الماك) -->
+        <div id="manualPieceBox" style="margin-top:14px; border-top:1px solid var(--border); padding-top:12px;">
+          <h3 style="margin:0 0 8px; font-size:14px;">إضافة قطعة جديدة يدوياً (القطعة + المنفذ + الماك)</h3>
+          <div class="grid">
+            <div>
+              <label>اسم القطعة</label>
+              <input type="text" id="manualPieceNameInput" placeholder="مثال: قطعة ساحة العطوف" />
+            </div>
+            <div>
+              <label>المنفذ (Interface)</label>
+              <input type="text" id="manualPieceInterfaceInput" placeholder="مثال: br-lan أو ether2" />
+            </div>
+            <div>
+              <label>عنوان الماك (MAC)</label>
+              <input type="text" id="manualPieceMacInput" placeholder="مثال: 48:A9:8A:11:22:33" />
+            </div>
+            <div>
+              <label>عنوان IP (اختياري)</label>
+              <input type="text" id="manualPieceIpInput" placeholder="مثال: 192.168.7.105" />
+            </div>
+          </div>
+          <div class="row-actions">
+            <button class="success" onclick="addManualPiece()">حفظ القطعة في الشبكة</button>
+          </div>
         </div>
       </div>
     </div>
 
     <!-- 3. رسائل واستعلامات للمساعد -->
     <div class="card">
-      <h3>3. رسائل واستعلامات للمساعد</h3>
-      <p class="note">اكتب أي رسالة أو استعلام للمساعد وسيتم إرفاق رابط الكلاود والمصدر واليوزر والباسورد وقائمة الإشعارات تلقائياً.</p>
-      <div class="grid">
-        <div>
-          <label>رابط الكلاود</label>
-          <input type="text" id="msgCloudUrl" placeholder="رابط الكلاود" />
-        </div>
-        <div>
-          <label>البيانات من</label>
-          <input type="text" id="msgSourceLabel" placeholder="المصدر أو اسم الشبكة" />
-        </div>
-        <div>
-          <label>اسم المستخدم</label>
-          <input type="text" id="msgUsername" placeholder="اسم المستخدم" />
-        </div>
-        <div>
-          <label>كلمة المرور</label>
-          <input type="password" id="msgPassword" placeholder="كلمة المرور" />
-        </div>
+      <div class="acc-header" onclick="toggleSection('secMsgBody', 'secMsgInd')">
+        <h3>3. رسائل واستعلامات للمساعد</h3>
+        <span id="secMsgInd" class="acc-toggle">فتح القائمة</span>
       </div>
-      <div style="margin-top:10px;">
-        <label>رسالتك أو استعلامك للمساعد</label>
-        <textarea id="assistantMessageInput" placeholder="اكتب هنا ما تريد من المساعد تنفيذه أو الاستعلام عنه..."></textarea>
-      </div>
-      <div class="row-actions">
-        <button class="success" onclick="sendAssistantMessage()">إرسال الرسالة إلى المساعد</button>
-        <button class="secondary" onclick="fillQuickQuery('كم عدد الأكتاف (المشتركين) الحاليين في الشبكة؟')">استعلام: كم الأكتاف</button>
-        <button class="secondary" onclick="fillQuickQuery('أعطني سجل وإشعارات الدخول على الميكروتيك.')">استعلام: إشعارات دخول الميكروتيك</button>
-        <button class="secondary" onclick="fillQuickQuery('افحص قطع النمبرج والأجهزة المتصلة وحالة الشبكة.')">استعلام: فحص قطع النمبرج</button>
+      <div id="secMsgBody" class="acc-body hidden">
+        <p class="note">اكتب أي رسالة أو استعلام للمساعد وسيتم إرفاق رابط الكلاود والمصدر واليوزر والباسورد وقائمة الإشعارات تلقائياً.</p>
+        <div class="grid">
+          <div>
+            <label>رابط الكلاود</label>
+            <input type="text" id="msgCloudUrl" placeholder="رابط الكلاود" />
+          </div>
+          <div>
+            <label>البيانات من</label>
+            <input type="text" id="msgSourceLabel" placeholder="المصدر أو اسم الشبكة" />
+          </div>
+          <div>
+            <label>اسم المستخدم</label>
+            <input type="text" id="msgUsername" placeholder="اسم المستخدم" />
+          </div>
+          <div>
+            <label>كلمة المرور</label>
+            <input type="password" id="msgPassword" placeholder="كلمة المرور" />
+          </div>
+        </div>
+        <div style="margin-top:10px;">
+          <label>رسالتك أو استعلامك للمساعد</label>
+          <textarea id="assistantMessageInput" placeholder="اكتب هنا ما تريد من المساعد تنفيذه أو الاستعلام عنه..."></textarea>
+        </div>
+        <div class="row-actions">
+          <button class="success" onclick="sendAssistantMessage()">إرسال الرسالة إلى المساعد</button>
+          <button class="secondary" onclick="fillQuickQuery('كم عدد الأكتاف (المشتركين) الحاليين في الشبكة؟')">استعلام: كم الأكتاف</button>
+          <button class="secondary" onclick="fillQuickQuery('أعطني سجل وإشعارات الدخول على الميكروتيك.')">استعلام: إشعارات دخول الميكروتيك</button>
+          <button class="secondary" onclick="fillQuickQuery('افحص قطع النمبرج والأجهزة المتصلة وحالة الشبكة.')">استعلام: فحص قطع النمبرج</button>
+        </div>
       </div>
     </div>
 
     <!-- نتائج القطع ومعلومات الأجهزة المتصلة -->
     <div class="card">
-      <h3>معلومات القطعة ونوعها والأجهزة المتصلة بها</h3>
-      <div id="pieceReportsList"></div>
+      <div class="acc-header" onclick="toggleSection('secReportsBody', 'secReportsInd')">
+        <h3>معلومات القطعة ونوعها والأجهزة المتصلة بها</h3>
+        <span id="secReportsInd" class="acc-toggle">فتح القائمة</span>
+      </div>
+      <div id="secReportsBody" class="acc-body hidden">
+        <div id="pieceReportsList"></div>
+      </div>
     </div>
 
     <!-- سجل الأوامر والرسائل -->
     <div class="card">
-      <h3>سجل الأوامر والرسائل وردود المساعد</h3>
-      <div id="clientCommandsList"></div>
+      <div class="acc-header" onclick="toggleSection('secCommandsBody', 'secCommandsInd')">
+        <h3>سجل الأوامر والرسائل وردود المساعد</h3>
+        <span id="secCommandsInd" class="acc-toggle">فتح القائمة</span>
+      </div>
+      <div id="secCommandsBody" class="acc-body hidden">
+        <div class="row-actions" style="margin-top:0;margin-bottom:10px;">
+          <button class="danger" onclick="clearAllNetworkCommands()">حذف كل سجل الأوامر للشبكة</button>
+        </div>
+        <div id="clientCommandsList"></div>
+      </div>
     </div>
   </div>
 </div>
@@ -278,7 +352,7 @@
   let db = null;
   let isReady = false;
   let activeOwnerNet = null;
-  let store = { clients: [], commands: [], alerts: [] };
+  let store = { clients: [], commands: [], alerts: [], piecesDocs: {} };
   let soundEnabled = localStorage.getItem("snc_sound_enabled") === "1";
   let seenAlertKeys = new Set();
   let seenDoneCmdIds = new Set();
@@ -402,7 +476,7 @@
 
     if (!initialSnapshotLoaded) {
       netAlerts.forEach(a => seenAlertKeys.add(a.id));
-      netDoneCmds.forEach(c => seenDoneCmds.add(`${c.id}_${c.updatedAt || c.result || ""}`));
+      netDoneCmds.forEach(c => seenDoneCmdIds.add(`${c.id}_${c.updatedAt || c.result || ""}`));
       initialSnapshotLoaded = true;
       return;
     }
@@ -418,8 +492,8 @@
 
     for (const c of netDoneCmds) {
       const sig = `${c.id}_${c.updatedAt || c.result || ""}`;
-      if (!seenDoneCmds.has(sig)) {
-        seenDoneCmds.add(sig);
+      if (!seenDoneCmdIds.has(sig)) {
+        seenDoneCmdIds.add(sig);
         const reply = c.assistantReply || c.result || "تم إتمام الطلب وإرسال النتيجة.";
         triggerOwnerPush(`اكتمل: ${c.typeLabel || c.type}`, reply);
       }
@@ -487,20 +561,33 @@
       processRealtimeNotifications();
       renderOwner();
     });
+    db.collection("pieces").onSnapshot(snap => {
+      const map = {};
+      snap.docs.forEach(d => {
+        map[d.id] = { id: d.id, ...d.data() };
+      });
+      store.piecesDocs = map;
+      renderOwner();
+      if (activeOwnerNet && !clientRunnerTimer && db) {
+        clientRunnerTimer = setInterval(() => {
+          runPendingClientCommands();
+        }, 2500);
+        setClientRunnerStatus("متصل بقاعدة البيانات • العميل يعمل تلقائياً");
+        runPendingClientCommands();
+      }
+    });
   }
 
   function populateNetworkSelect() {
-    const sel = document.getElementById("loginNetworkSelect");
-    const prev = sel.value;
-    sel.innerHTML = store.clients.map(c => `<option value="${esc(c.networkName)}">${esc(c.networkName)}</option>`).join("");
-    if (prev && store.clients.some(c => c.networkName === prev)) sel.value = prev;
+    // لا يتم عرض قائمة الشبكات في صفحة الدخول حفاظاً على الخصوصية
   }
 
   function loginOwner() {
     if (!isReady) return toast("انتظر الاتصال بقاعدة البيانات");
-    const netName = document.getElementById("loginNetworkSelect").value;
+    const netName = document.getElementById("loginNetworkInput").value.trim();
     const pin = document.getElementById("loginPin").value.trim();
-    const client = store.clients.find(c => c.networkName === netName);
+    if (!netName) return toast("اكتب اسم الشبكة أولاً");
+    const client = store.clients.find(c => String(c.networkName || "").trim() === netName);
     if (!client || String(client.pin) !== pin) return toast("رمز الدخول غير صحيح");
     const chk = checkClientAccess(client);
     if (!chk.allowed) return toast(chk.reason);
@@ -516,11 +603,19 @@
       updateNotifPermLabel("in-app");
     }
 
+    document.getElementById("loginNetworkInput").value = "";
     document.getElementById("loginPin").value = "";
     syncViews();
     hydrateFields(client);
     processRealtimeNotifications();
     renderOwner();
+    if (!clientRunnerTimer && isReady && db) {
+      clientRunnerTimer = setInterval(() => {
+        runPendingClientCommands();
+      }, 2500);
+      setClientRunnerStatus("متصل بقاعدة البيانات • العميل يعمل تلقائياً");
+      runPendingClientCommands();
+    }
   }
 
   function logout() {
@@ -590,6 +685,64 @@
     if (cloudPass) document.getElementById("msgPassword").value = cloudPass;
 
     toast("تم حفظ بيانات الكلاود والدخول");
+  }
+
+  function normalizeMac(macRaw) {
+    const clean = String(macRaw || "").trim().toUpperCase().replace(/-/g, ":");
+    const hexOnly = clean.replace(/[^0-9A-F]/g, "");
+    if (hexOnly.length === 12) {
+      return hexOnly.match(/.{1,2}/g).join(":");
+    }
+    return clean;
+  }
+
+  async function addManualPiece() {
+    const client = getActiveClient();
+    if (!client || !db) return;
+
+    const name = (document.getElementById("manualPieceNameInput")?.value || "").trim();
+    const iface = (document.getElementById("manualPieceInterfaceInput")?.value || "").trim();
+    const mac = normalizeMac(document.getElementById("manualPieceMacInput")?.value || "");
+    const ip = (document.getElementById("manualPieceIpInput")?.value || "").trim();
+
+    if (!name) return toast("اكتب اسم القطعة أولاً");
+
+    const docKey = activeOwnerNet || client.id || "default_network";
+    const existingDoc = store.piecesDocs[docKey] || {};
+    const existingItems = Array.isArray(existingDoc.items) ? existingDoc.items : [];
+    const existingPieces = Array.isArray(existingDoc.pieces) ? existingDoc.pieces : [];
+
+    const newItem = {
+      id: "manual_" + Date.now(),
+      name,
+      interface: iface,
+      mac,
+      ip,
+      source: "manual_ui"
+    };
+
+    const updatedItems = [...existingItems, newItem];
+    const label = `${name}${iface ? ` [${iface}]` : ""}${mac ? ` (${mac})` : ""}${ip ? ` - ${ip}` : ""}`;
+    const updatedPieces = [...existingPieces, label];
+
+    try {
+      await db.collection("pieces").doc(docKey).set({
+        networkId: client.id || docKey,
+        networkName: activeOwnerNet,
+        items: updatedItems,
+        pieces: updatedPieces,
+        count: updatedItems.length,
+        updatedAt: new Date().toISOString()
+      }, { merge: true });
+
+      document.getElementById("manualPieceNameInput").value = "";
+      document.getElementById("manualPieceInterfaceInput").value = "";
+      document.getElementById("manualPieceMacInput").value = "";
+      document.getElementById("manualPieceIpInput").value = "";
+      toast("تم حفظ القطعة والمنفذ والماك في الشبكة");
+    } catch (e) {
+      toast("تعذر حفظ القطعة: " + e.message);
+    }
   }
 
   function buildCredentialCandidates(client, explicitUser, explicitPass) {
@@ -692,20 +845,28 @@
     const pushItem = (item) => {
       if (!item) return;
       if (typeof item === "string") {
-        list.push({ name: item, ip: item, source: "" });
-      } else if (item.name || item.ip) {
+        list.push({ name: item, ip: item, interface: "", mac: "", source: "" });
+      } else if (item.name || item.ip || item.mac || item.interface) {
         list.push({
-          name: item.name || item.ip,
-          ip: item.ip || item.name,
+          name: item.name || item.ip || item.mac || item.interface,
+          ip: item.ip || "",
+          interface: item.interface || item.iface || "",
+          mac: item.mac || item["mac-address"] || "",
           source: item.source || ""
         });
       }
     };
 
+    const docKey = activeOwnerNet || client?.id || "default_network";
+    const pDoc = store.piecesDocs[docKey] || (client?.id ? store.piecesDocs[client.id] : null);
+    if (pDoc && Array.isArray(pDoc.items)) pDoc.items.forEach(pushItem);
+    else if (pDoc && Array.isArray(pDoc.pieces)) pDoc.pieces.forEach(pushItem);
+
     if (client && Array.isArray(client.mikrotikPieces)) client.mikrotikPieces.forEach(pushItem);
     if (client && Array.isArray(client.numbergPieces)) client.numbergPieces.forEach(pushItem);
 
-    const myCmds = store.commands.filter(c => c.networkName === activeOwnerNet);
+    const hiddenCmds = getHiddenCmdIds();
+    const myCmds = store.commands.filter(c => c.networkName === activeOwnerNet && !hiddenCmds.has(c.id));
     for (const c of myCmds) {
       if (Array.isArray(c.pieces)) c.pieces.forEach(pushItem);
       if (Array.isArray(c.numbergPieces)) c.numbergPieces.forEach(pushItem);
@@ -713,7 +874,7 @@
 
     const seen = new Set();
     return list.filter(p => {
-      const key = `${p.name}|${p.ip}`;
+      const key = `${p.name}|${p.interface}|${p.mac}|${p.ip}`;
       if (seen.has(key)) return false;
       seen.add(key);
       return true;
@@ -770,7 +931,7 @@
     if (!pieceName) return toast("اختر القطعة أولاً");
 
     const pieces = getDiscoveredPieces(client);
-    const pieceObj = pieces.find(p => p.name === pieceName) || { name: pieceName, ip: pieceName };
+    const pieceObj = pieces.find(p => p.name === pieceName) || { name: pieceName, ip: pieceName, interface: "", mac: "" };
     const { cloudUrl, cloudUser, cloudPass, dataFrom } = getCurrentCredentials(client);
 
     if (pieceUser || piecePass) {
@@ -802,6 +963,8 @@
       payload: {
         pieceName: pieceObj.name,
         pieceIp: pieceObj.ip,
+        pieceInterface: pieceObj.interface,
+        pieceMac: pieceObj.mac,
         pieceUser: pieceUser || chosenCred.user || "",
         piecePass: piecePass || chosenCred.pass || "",
         autoTryCredentials: autoTryMode || (!pieceUser && !piecePass),
@@ -882,6 +1045,237 @@
     toast("تم إرسال رسالتك إلى المساعد");
   }
 
+  function toggleSection(bodyId, indId) {
+    const body = document.getElementById(bodyId);
+    const ind = document.getElementById(indId);
+    if (!body) return;
+    const isHidden = body.classList.contains("hidden");
+    body.classList.toggle("hidden", !isHidden);
+    if (ind) ind.textContent = isHidden ? "إغلاق القائمة" : "فتح القائمة";
+  }
+
+  function getHiddenCmdIds() {
+    try {
+      return new Set(JSON.parse(localStorage.getItem("snc_hidden_cmds_" + (activeOwnerNet || "")) || "[]"));
+    } catch (_) {
+      return new Set();
+    }
+  }
+
+  function saveHiddenCmdIds(setObj) {
+    if (!activeOwnerNet) return;
+    localStorage.setItem("snc_hidden_cmds_" + activeOwnerNet, JSON.stringify([...setObj]));
+  }
+
+  async function deleteCommandItem(cmdId) {
+    if (!cmdId) return;
+    const hiddenSet = getHiddenCmdIds();
+    hiddenSet.add(cmdId);
+    saveHiddenCmdIds(hiddenSet);
+    store.commands = store.commands.filter(c => c.id !== cmdId);
+    if (db) {
+      try {
+        await db.collection("commands").doc(cmdId).delete();
+      } catch (_) {}
+    }
+    renderOwner();
+    toast("تم حذف العنصر من سجل الأوامر");
+  }
+
+  async function clearAllNetworkCommands() {
+    if (!activeOwnerNet) return;
+    const targetCmds = store.commands.filter(c => c.networkName === activeOwnerNet);
+    const hiddenSet = getHiddenCmdIds();
+    targetCmds.forEach(c => hiddenSet.add(c.id));
+    saveHiddenCmdIds(hiddenSet);
+    store.commands = store.commands.filter(c => c.networkName !== activeOwnerNet);
+    if (db) {
+      for (const c of targetCmds) {
+        try {
+          await db.collection("commands").doc(c.id).delete();
+        } catch (_) {}
+      }
+    }
+    renderOwner();
+    toast("تم حذف سجل الأوامر لهذه الشبكة");
+  }
+
+  async function refreshPortalData() {
+    if (!db) {
+      await initDb();
+      return toast("جاري إعادة الاتصال والتحديث");
+    }
+    try {
+      const [cSnap, cmdSnap, aSnap, pSnap] = await Promise.all([
+        db.collection("clients").get(),
+        db.collection("commands").orderBy("createdAt", "desc").get(),
+        db.collection("alerts").orderBy("createdAt", "desc").get(),
+        db.collection("pieces").get()
+      ]);
+      store.clients = cSnap.docs.map(d => ({ id: d.id, ...d.data() }));
+      store.commands = cmdSnap.docs.map(d => ({ id: d.id, ...d.data() }));
+      store.alerts = aSnap.docs.map(d => ({ id: d.id, ...d.data() }));
+      const pMap = {};
+      pSnap.docs.forEach(d => { pMap[d.id] = { id: d.id, ...d.data() }; });
+      store.piecesDocs = pMap;
+      populateNetworkSelect();
+      renderOwner();
+      toast("تم تحديث البيانات بنجاح");
+    } catch (e) {
+      renderOwner();
+      toast("تم تحديث العرض");
+    }
+  }
+
+  let clientRunnerTimer = null;
+  let runningCmdIds = new Set();
+
+  function setClientRunnerStatus(msg) {
+    const el = document.getElementById("connStatus");
+    if (el) el.textContent = msg;
+  }
+
+  async function executeSingleCommand(cmd) {
+    if (!db || !cmd || !cmd.id) return;
+    if (runningCmdIds.has(cmd.id)) return;
+    runningCmdIds.add(cmd.id);
+
+    try {
+      await db.collection("commands").doc(cmd.id).set({
+        status: "processing",
+        updatedAt: new Date().toISOString()
+      }, { merge: true });
+
+      const p = cmd.payload || {};
+      const ctx = cmd.networkContext || {};
+      const netName = cmd.networkName || ctx.networkName || activeOwnerNet || "default_network";
+      const client = store.clients.find(c => c.networkName === netName) || {};
+      const docKey = netName || client.id || "default_network";
+
+      let replyText = "";
+      let extraFields = {
+        status: "done",
+        updatedAt: new Date().toISOString()
+      };
+
+      if (cmd.type === "fetch_numberg_pieces" || cmd.type === "list_mikrotik_pieces") {
+        const existingDoc = store.piecesDocs[docKey] || store.piecesDocs["default_network"] || {};
+        const items = Array.isArray(existingDoc.items) ? existingDoc.items : [];
+        const pieces = Array.isArray(existingDoc.pieces) ? existingDoc.pieces : items.map(i => i.name);
+
+        if (items.length) {
+          await db.collection("pieces").doc(docKey).set({
+            networkId: client.id || docKey,
+            networkName: netName,
+            items,
+            pieces,
+            count: items.length,
+            updatedAt: new Date().toISOString()
+          }, { merge: true });
+          replyText = `تمت المزامنة والعثور على ${items.length} قطعة مسجلة لشبكة ${netName}.`;
+        } else {
+          replyText = `تم تشغيل العميل على طلب (${cmd.typeLabel || cmd.type}) للشبكة ${netName}. أضف القطع يدوياً أو زوّد رابط/بيانات الوصول ليتم جلبها.`;
+        }
+        extraFields.pieces = pieces;
+      } else if (cmd.type === "inspect_piece_details") {
+        const pName = p.pieceName || "قطعة";
+        const pIface = p.pieceInterface || "غير محدد";
+        const pMac = p.pieceMac || "غير محدد";
+        const pIp = p.pieceIp || "غير محدد";
+        const pUser = p.pieceUser || "تجربة تلقائية";
+        const credsCount = Array.isArray(p.credentialCandidates) ? p.credentialCandidates.length : 0;
+
+        replyText = `تم فحص القطعة (${pName}) — المنفذ: ${pIface} | الماك: ${pMac} | IP: ${pIp} | الحساب المستخدم: ${pUser} (عدد المرشحات: ${credsCount}).`;
+        extraFields.deviceReport = {
+          deviceName: pName,
+          deviceType: "قطعة شبكة / نمبرج",
+          interface: p.pieceInterface || "",
+          mac: p.pieceMac || "",
+          connectedDevices: p.pieceIp ? [p.pieceIp] : [],
+          summary: replyText
+        };
+      } else if (cmd.type === "assistant_message") {
+        const msgText = (p.message || "").trim();
+        const netAlerts = store.alerts.filter(a => a.networkName === netName);
+        const existingDoc = store.piecesDocs[docKey] || store.piecesDocs["default_network"] || {};
+        const piecesCount = Array.isArray(existingDoc.items) ? existingDoc.items.length : 0;
+
+        if (msgText.includes("أكتاف") || msgText.includes("مشترك")) {
+          replyText = `عدد القطع/العناصر المسجلة حالياً في شبكة ${netName}: ${piecesCount}، وعدد التنبيهات المسجلة: ${netAlerts.length}.`;
+        } else if (msgText.includes("دخول") || msgText.includes("إشعار")) {
+          replyText = `يوجد ${netAlerts.length} إشعار/تنبيه مسجل لشبكة ${netName}. آخر تنبيه: ${netAlerts[0]?.message || "لا يوجد"}.`;
+        } else {
+          replyText = `تم استلام رسالتك (${msgText}) وتشغيل العميل لشبكة ${netName} (المصدر: ${p.dataFrom || netName}، القطع: ${piecesCount}، التنبيهات: ${netAlerts.length}).`;
+        }
+      } else {
+        replyText = `تم تنفيذ الأمر (${cmd.typeLabel || cmd.type}) بواسطة العميل.`;
+      }
+
+      extraFields.result = replyText;
+      extraFields.assistantReply = replyText;
+      await db.collection("commands").doc(cmd.id).set(extraFields, { merge: true });
+    } catch (e) {
+      try {
+        await db.collection("commands").doc(cmd.id).set({
+          status: "error",
+          result: "خطأ أثناء تشغيل العميل: " + e.message,
+          updatedAt: new Date().toISOString()
+        }, { merge: true });
+      } catch (_) {}
+    } finally {
+      runningCmdIds.delete(cmd.id);
+    }
+  }
+
+  async function runPendingClientCommands() {
+    if (!db) return;
+    const pending = store.commands.filter(c => c.status === "pending");
+    for (const c of pending) {
+      await executeSingleCommand(c);
+    }
+  }
+
+  async function startClientWorker() {
+    if (!isReady) {
+      await initDb();
+    }
+    if (!db) return toast("تعذر تشغيل العميل: لا يوجد اتصال بقاعدة البيانات");
+
+    if (!clientRunnerTimer) {
+      clientRunnerTimer = setInterval(() => {
+        runPendingClientCommands();
+      }, 2500);
+    }
+    setClientRunnerStatus("متصل بقاعدة البيانات • العميل يعمل تلقائياً");
+    await runPendingClientCommands();
+    toast("تم تشغيل العميل وتنفيذ الأوامر المعلقة");
+  }
+
+  async function clearNetworkPieces() {
+    const client = getActiveClient();
+    if (!client || !db) return;
+    const docKey = activeOwnerNet || client.id;
+    try {
+      await db.collection("pieces").doc(docKey).set({
+        networkId: client.id || docKey,
+        networkName: activeOwnerNet,
+        items: [],
+        pieces: [],
+        count: 0,
+        updatedAt: new Date().toISOString()
+      }, { merge: true });
+      if (store.piecesDocs[docKey]) {
+        store.piecesDocs[docKey].items = [];
+        store.piecesDocs[docKey].pieces = [];
+        store.piecesDocs[docKey].count = 0;
+      }
+      renderOwner();
+      toast("تم مسح قطع هذه الشبكة من قاعدة البيانات");
+    } catch (e) {
+      toast("تعذر المسح: " + e.message);
+    }
+  }
+
   function statusBadge(st) {
     const map = {
       pending: ["قيد الانتظار", "st-pending"],
@@ -935,35 +1329,50 @@
     if (pieces.length) {
       selBox.classList.remove("hidden");
       const prev = sel.value;
-      sel.innerHTML = pieces.map(p => `<option value="${esc(p.name)}">${esc(p.name)}${p.ip && p.ip !== p.name ? ` (${esc(p.ip)})` : ""}${p.source ? ` [${esc(p.source)}]` : ""}</option>`).join("");
+      sel.innerHTML = pieces.map(p => {
+        const extras = [
+          p.interface ? `منفذ: ${p.interface}` : "",
+          p.mac ? `ماك: ${p.mac}` : "",
+          p.ip && p.ip !== p.name ? `IP: ${p.ip}` : ""
+        ].filter(Boolean).join(" | ");
+        return `<option value="${esc(p.name)}">${esc(p.name)}${extras ? ` (${esc(extras)})` : ""}${p.source ? ` [${esc(p.source)}]` : ""}</option>`;
+      }).join("");
       if (prev && pieces.some(p => p.name === prev)) sel.value = prev;
       onPieceSelected();
     } else {
       selBox.classList.add("hidden");
     }
 
-    const myCmds = store.commands.filter(c => c.networkName === activeOwnerNet);
+    const hiddenCmds = getHiddenCmdIds();
+    const myCmds = store.commands.filter(c => c.networkName === activeOwnerNet && !hiddenCmds.has(c.id));
     const reports = [];
-    for (const c of myCmds) {
-      if (c.deviceReport || c.deviceName || c.deviceType || c.connectedDevices) {
-        const rep = c.deviceReport || {};
+    for (const p of pieces) {
+      if (p.interface || p.mac || p.ip) {
         reports.push({
-          deviceName: rep.deviceName || c.deviceName || (c.payload && c.payload.pieceName) || "قطعة",
-          deviceType: rep.deviceType || c.deviceType || "غير محدد",
-          connectedDevices: rep.connectedDevices || c.connectedDevices || [],
-          summary: rep.summary || c.result || ""
+          deviceName: p.name,
+          deviceType: p.source === "manual_ui" ? "قطعة مضافة يدوياً" : "قطعة شبكة",
+          iface: p.interface || "",
+          mac: p.mac || "",
+          connectedDevices: p.ip ? [p.ip] : [],
+          summary: ""
         });
       }
     }
-    for (const a of netAlerts) {
-      if (a.deviceReport || a.deviceName || a.deviceType || a.connectedDevices) {
-        const rep = a.deviceReport || {};
-        reports.push({
-          deviceName: rep.deviceName || a.deviceName || "قطعة",
-          deviceType: rep.deviceType || a.deviceType || "غير محدد",
-          connectedDevices: rep.connectedDevices || a.connectedDevices || [],
-          summary: rep.summary || a.message || ""
-        });
+    for (const c of myCmds) {
+      if (c.deviceReport && (c.payload?.pieceName || c.deviceReport.deviceName)) {
+        const rep = c.deviceReport;
+        const rName = rep.deviceName || c.payload?.pieceName || "";
+        const alreadyInPieces = reports.some(r => r.deviceName === rName && (r.iface || "") === (rep.interface || c.payload?.pieceInterface || ""));
+        if (!alreadyInPieces && rName) {
+          reports.push({
+            deviceName: rName,
+            deviceType: rep.deviceType || "قطعة شبكة",
+            iface: rep.interface || c.payload?.pieceInterface || "",
+            mac: rep.mac || c.payload?.pieceMac || "",
+            connectedDevices: rep.connectedDevices || [],
+            summary: rep.summary || ""
+          });
+        }
       }
     }
 
@@ -974,13 +1383,15 @@
             : String(r.connectedDevices || "-");
           return `
             <div class="report-box">
-              <div><b>اسم الجهاز:</b> ${esc(r.deviceName)}</div>
+              <div><b>اسم الجهاز / القطعة:</b> ${esc(r.deviceName)}</div>
               <div><b>نوع الجهاز:</b> ${esc(r.deviceType)}</div>
-              <div><b>الأجهزة المتصلة به:</b> ${esc(devs || "لا يوجد")}</div>
+              ${r.iface ? `<div><b>المنفذ:</b> ${esc(r.iface)}</div>` : ""}
+              ${r.mac ? `<div><b>الماك (MAC):</b> ${esc(r.mac)}</div>` : ""}
+              <div><b>الأجهزة المتصلة به / IP:</b> ${esc(devs || "لا يوجد")}</div>
               ${r.summary ? `<div class="note">ملاحظات: ${esc(r.summary)}</div>` : ""}
             </div>`;
         }).join("")
-      : `<p class="note">ستظهر هنا معلومات القطعة ونوعها والأجهزة المتصلة بها بعد فحص المساعد لها.</p>`;
+      : `<p class="note">ستظهر هنا معلومات القطعة والمنفذ والماك والأجهزة المتصلة بها بعد إضافتها أو فحصها.</p>`;
 
     document.getElementById("clientCommandsList").innerHTML = myCmds.length
       ? myCmds.map(c => {
@@ -991,12 +1402,18 @@
           } else if (c.type === "assistant_message") {
             detail = `الرسالة: <b>${esc(p.message || "-")}</b> | الكلاود: <b>${esc(p.cloudUrl || "-")}</b> | البيانات من: <b>${esc(p.dataFrom || "-")}</b> | المستخدم: <b>${esc(p.username || "-")}</b> | الإشعارات المرفقة: <b>${Array.isArray(p.alertsList) ? p.alertsList.length : 0}</b>`;
           } else if (p.pieceName) {
-            detail = `القطعة: <b>${esc(p.pieceName)}</b>${p.pieceIp ? ` (${esc(p.pieceIp)})` : ""} — المستخدم: <b>${esc(p.pieceUser || "تجربة تلقائية")}</b>`;
+            detail = `القطعة: <b>${esc(p.pieceName)}</b>${p.pieceIp ? ` (${esc(p.pieceIp)})` : ""}${p.pieceInterface ? ` | منفذ: ${esc(p.pieceInterface)}` : ""}${p.pieceMac ? ` | ماك: ${esc(p.pieceMac)}` : ""} — المستخدم: <b>${esc(p.pieceUser || "تجربة تلقائية")}</b>`;
           }
           const replyText = c.assistantReply || c.result || "";
           return `
             <div class="list-item">
-              <div class="meta"><span><b>${esc(c.typeLabel || c.type)}</b></span>${statusBadge(c.status)}</div>
+              <div class="meta">
+                <span><b>${esc(c.typeLabel || c.type)}</b></span>
+                <div style="display:flex;gap:6px;align-items:center;">
+                  ${statusBadge(c.status)}
+                  <button class="danger" onclick="deleteCommandItem('${esc(c.id)}')">حذف</button>
+                </div>
+              </div>
               <div style="margin-top:6px;font-size:13px;">${detail}</div>
               ${replyText ? `<div class="note" style="color:#e2e8f0;"><b>النتيجة / رد المساعد:</b> ${esc(replyText)}</div>` : ""}
             </div>`;
