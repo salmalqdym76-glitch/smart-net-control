@@ -19,7 +19,7 @@
     }
     * { box-sizing: border-box; font-family: system-ui, -apple-system, "Segoe UI", Tahoma, sans-serif; }
     body { margin: 0; background: var(--bg); color: var(--text); padding: 14px; line-height: 1.5; }
-    .container { max-width: 920px; margin: 0 auto; }
+    .container { max-width: 940px; margin: 0 auto; }
     .topbar {
       display: flex; flex-wrap: wrap; gap: 10px; justify-content: space-between; align-items: center;
       background: var(--card); border: 1px solid var(--border); padding: 14px; border-radius: 12px; margin-bottom: 14px;
@@ -36,10 +36,11 @@
     .card h2, .card h3 { margin: 0 0 10px; font-size: 16px; }
     .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 10px; }
     label { display: block; font-size: 12px; color: var(--muted); margin-bottom: 4px; }
-    input, select {
+    input, select, textarea {
       width: 100%; padding: 9px 10px; border-radius: 8px; border: 1px solid var(--border);
       background: var(--card-2); color: var(--text); font-size: 14px;
     }
+    textarea { min-height: 84px; resize: vertical; }
     button {
       padding: 10px 14px; border: 0; border-radius: 8px; cursor: pointer; font-weight: 700; font-size: 13px;
       background: var(--primary); color: #fff;
@@ -48,11 +49,11 @@
     button.secondary { background: #334155; }
     button.success { background: var(--success); }
     .row-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
-    .tabs { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
-    .tab-btn { background: var(--card-2); border: 1px solid var(--border); color: var(--muted); }
-    .tab-btn.active { background: var(--primary); color: #fff; border-color: var(--primary); }
     .list-item {
       background: var(--card-2); border: 1px solid var(--border); border-radius: 10px; padding: 12px; margin-bottom: 8px;
+    }
+    .report-box {
+      background: rgba(22,163,74,.1); border: 1px solid rgba(34,197,94,.4); border-radius: 10px; padding: 12px; margin-bottom: 8px;
     }
     .meta { display: flex; flex-wrap: wrap; gap: 8px; justify-content: space-between; align-items: center; font-size: 12px; color: var(--muted); }
     .status { padding: 3px 9px; border-radius: 6px; font-weight: 700; font-size: 11px; }
@@ -60,10 +61,6 @@
     .st-processing { background: rgba(37,99,235,.25); color: #93c5fd; }
     .st-done { background: rgba(22,163,74,.25); color: #86efac; }
     .st-error { background: rgba(220,38,38,.25); color: #fca5a5; }
-    .alert-box {
-      background: rgba(220,38,38,.15); border: 1px solid rgba(248,113,113,.45); color: #fecaca;
-      padding: 10px 12px; border-radius: 10px; margin-top: 10px; font-size: 13px;
-    }
     .hidden { display: none; }
     .note { font-size: 12px; color: var(--muted); margin-top: 6px; }
     .toast {
@@ -100,9 +97,8 @@
       </div>
     </div>
     <div class="row-actions">
-      <button onclick="loginOwner()">دخول إلى شبكتي</button>
+      <button onclick="loginOwner()">دخول</button>
     </div>
-    <div id="loginBlockMsg" class="alert-box hidden"></div>
   </div>
 
   <!-- لوحة صاحب الشبكة -->
@@ -112,115 +108,81 @@
         <h2 style="margin:0;">الشبكة: <span id="clientNetName"></span></h2>
         <span>المتبقي: <b id="clientDaysLeft">0</b> يوم</span>
       </div>
-      <p class="note">
-        المالك: <b id="clientOwnerName"></b> — اسم الشبكة في تليجرام: <b id="clientTgName">-</b> — الكلاود: <b id="clientCloudInfo">-</b>
-      </p>
     </div>
 
-    <div class="tabs">
-      <button class="tab-btn active" data-otab="mikrotik" onclick="switchOwnerTab('mikrotik')">فحص الميكروتيك</button>
-      <button class="tab-btn" data-otab="devices" onclick="switchOwnerTab('devices')">القطع والمرسل/المستلم</button>
-      <button class="tab-btn" data-otab="cards" onclick="switchOwnerTab('cards')">طباعة الكروت</button>
-      <button class="tab-btn" data-otab="alerts" onclick="switchOwnerTab('alerts')">تنبيهات الشبكة (<span id="clientAlertCount">0</span>)</button>
-    </div>
-
-    <div id="otab-mikrotik" class="card owner-tab">
-      <h3>فحص وحل مشاكل الميكروتيك</h3>
-      <label>ملاحظة أو مشكلة محددة (اختياري)</label>
-      <input type="text" id="mkIssueInput" placeholder="مثال: فحص أعطال الميكروتيك وحلها دون فصل الشبكة" />
-      <div class="row-actions">
-        <button onclick="submitMikrotikOrder()">إرسال أمر فحص وإصلاح الميكروتيك</button>
-      </div>
-    </div>
-
-    <div id="otab-devices" class="card owner-tab hidden">
-      <h3>إدارة القطع والمرسل والمستلم</h3>
-      <div class="grid">
-        <div>
-          <label>نوع العملية</label>
-          <select id="devMode" onchange="toggleDeviceExtraFields()">
-            <option value="inspect_transfer_clients">فحص مشاكل نقل جهاز والأجهزة المستلمة منه</option>
-            <option value="setup_new_receiver">ضبط جهاز جديد مستلم من جهاز مرسل</option>
-          </select>
-        </div>
-        <div>
-          <label>اسم أو رقم القطعة في تليجرام</label>
-          <input type="text" id="devPieceName" placeholder="مثال: قطاع-1 أو 192.168.5.101" />
-        </div>
-        <div>
-          <label>البورت المطلوب في تليجرام</label>
-          <input type="text" id="devPortName" placeholder="مثال: 80 أو بورت القطعة" />
-        </div>
-        <div>
-          <label>IP الجهاز المرسل</label>
-          <input type="text" id="devSenderIp" placeholder="مثال: 192.168.5.101" />
-        </div>
-        <div id="boxMikrotikPort" class="hidden">
-          <label>منفذ الميكروتيك الموجود فيه الجهاز الجديد</label>
-          <input type="text" id="devMikrotikPort" placeholder="مثال: ether2" />
-        </div>
-        <div id="boxNewReceiver" class="hidden">
-          <label>اسم أو IP الجهاز الجديد (اختياري)</label>
-          <input type="text" id="devNewReceiver" placeholder="يُضبط مستلماً من المرسل" />
-        </div>
-      </div>
-      <div class="row-actions">
-        <button onclick="submitDeviceOrder()">إرسال أمر القطعة</button>
-      </div>
-    </div>
-
-    <div id="otab-cards" class="card owner-tab hidden">
-      <h3>طباعة كروت الشبكة</h3>
-      <p class="note">يُكتب في القالب هذه الحقول الـ 8 فقط مع الصورة المختارة دون لمس الألوان أو حجم الخط أو الإعدادات الثابتة.</p>
-      <div class="grid">
-        <div>
-          <label>1. نوع الكروت</label>
-          <select id="cType">
-            <option value="هوتسبوت">هوتسبوت</option>
-            <option value="يوزر منجر">يوزر منجر</option>
-          </select>
-        </div>
-        <div>
-          <label>2. كم عدد الكروت</label>
-          <input type="number" id="cCount" min="1" value="50" />
-        </div>
-        <div>
-          <label>3. عدد أرقام الكرت</label>
-          <input type="number" id="cDigits" min="3" max="24" value="6" />
-        </div>
-        <div>
-          <label>4. البادئة</label>
-          <input type="text" id="cPrefix" placeholder="مثال: 77 أو S-" />
-        </div>
-        <div>
-          <label>5. السعر</label>
-          <input type="text" id="cPrice" placeholder="مثال: 200" />
-        </div>
-        <div>
-          <label>6. صورة الكرت</label>
-          <input type="text" id="cImage" placeholder="اسم أو رقم الصورة المطلوبة" />
-        </div>
-        <div>
-          <label>7. حجم الباقة</label>
-          <input type="text" id="cQuota" placeholder="مثال: 1GB" />
-        </div>
-        <div>
-          <label>8. الصلاحية</label>
-          <input type="text" id="cValidity" placeholder="مثال: 7 أيام" />
-        </div>
-      </div>
-      <div class="row-actions">
-        <button class="success" onclick="submitCardsOrder()">إرسال أمر طباعة الكروت</button>
-      </div>
-    </div>
-
-    <div id="otab-alerts" class="card owner-tab hidden">
-      <h3>تنبيهات شبكتي (من تليجرام)</h3>
-      <div id="clientAlertsList"></div>
-    </div>
-
+    <!-- الخطوة 1: سحب القطع من الميكروتيك -->
     <div class="card">
-      <h3>أوامر شبكتي وحالتها</h3>
+      <h3>1. سحب القطع من الميكروتيك</h3>
+      <p class="note">اطلب سحب القطع من الميكروتيك ليتم إرسالها لك هنا وتختار القطعة المطلوبة.</p>
+      <div class="row-actions">
+        <button onclick="requestMikrotikPieces()">سحب القطع من الميكروتيك</button>
+      </div>
+
+      <div id="piecesSelectorBox" class="hidden" style="margin-top:14px; border-top:1px solid var(--border); padding-top:12px;">
+        <h3>2. اختر القطعة وأدخل بيانات الدخول عليها</h3>
+        <div class="grid">
+          <div>
+            <label>اختر القطعة من الميكروتيك</label>
+            <select id="selectedPieceSelect" onchange="onPieceSelected()"></select>
+          </div>
+          <div>
+            <label>اسم المستخدم للقطعة</label>
+            <input type="text" id="pieceUserInput" placeholder="اسم المستخدم" />
+          </div>
+          <div>
+            <label>كلمة المرور للقطعة</label>
+            <input type="password" id="piecePassInput" placeholder="كلمة المرور" />
+          </div>
+        </div>
+        <div class="row-actions">
+          <button class="success" onclick="inspectSelectedPiece()">دخول على القطعة ومعرفة نوعها والمتصلين بها</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- خانة رسائل للمساعد واستعلامات الشبكة -->
+    <div class="card">
+      <h3>رسائل واستعلامات للمساعد</h3>
+      <p class="note">اكتب أي رسالة أو استعلام للمساعد (مثل: كم عدد الأكتاف، سجل وإشعارات دخول الميكروتيك، فحص القطع، أو أي معلومة أخرى) وسيتم إرفاق بيانات الكلاود والمستخدم وكلمة المرور وقائمة الإشعارات تلقائياً.</p>
+      <div class="grid">
+        <div>
+          <label>كلاود الشبكة</label>
+          <input type="text" id="msgCloudUrl" placeholder="رابط الكلاود" />
+        </div>
+        <div>
+          <label>البيانات من (المصدر / الشبكة)</label>
+          <input type="text" id="msgSourceLabel" placeholder="مثال: ميكروتيك / كلاود / تليجرام" />
+        </div>
+        <div>
+          <label>اسم المستخدم</label>
+          <input type="text" id="msgUsername" placeholder="اسم المستخدم" />
+        </div>
+        <div>
+          <label>كلمة المرور</label>
+          <input type="password" id="msgPassword" placeholder="كلمة المرور" />
+        </div>
+      </div>
+      <div style="margin-top:10px;">
+        <label>رسالتك أو استعلامك للمساعد</label>
+        <textarea id="assistantMessageInput" placeholder="اكتب هنا ما تريد من المساعد تنفيذه أو الاستعلام عنه..."></textarea>
+      </div>
+      <div class="row-actions">
+        <button class="success" onclick="sendAssistantMessage()">إرسال الرسالة إلى المساعد</button>
+        <button class="secondary" onclick="fillQuickQuery('كم عدد الأكتاف (المشتركين) الحاليين في الشبكة؟')">استعلام: كم الأكتاف</button>
+        <button class="secondary" onclick="fillQuickQuery('أعطني سجل وإشعارات الدخول على الميكروتيك.')">استعلام: إشعارات دخول الميكروتيك</button>
+        <button class="secondary" onclick="fillQuickQuery('افحص القطع والأجهزة المتصلة وحالة الشبكة.')">استعلام: فحص القطع</button>
+      </div>
+    </div>
+
+    <!-- نتائج القطع ومعلومات الأجهزة المتصلة -->
+    <div class="card">
+      <h3>معلومات القطعة ونوعها والأجهزة المتصلة بها</h3>
+      <div id="pieceReportsList"></div>
+    </div>
+
+    <!-- سجل الأوامر والرسائل -->
+    <div class="card">
+      <h3>سجل الأوامر والرسائل وردود المساعد</h3>
       <div id="clientCommandsList"></div>
     </div>
   </div>
@@ -248,24 +210,23 @@
     el.textContent = msg;
     el.style.display = "block";
     clearTimeout(window._tt);
-    window._tt = setTimeout(() => { el.style.display = "none"; }, 2800);
+    window._tt = setTimeout(() => { el.style.display = "none"; }, 3000);
   }
 
   function calcRemainingDays(client) {
     if (!client) return 0;
-    const totalDays = Number(client.days || 0);
+    const total = Number(client.days || 0);
     const startMs = client.startDate ? new Date(client.startDate).getTime() : Date.now();
-    if (Number.isNaN(startMs)) return totalDays;
-    const elapsedDays = Math.floor((Date.now() - startMs) / 86400000);
-    return Math.max(0, totalDays - Math.max(0, elapsedDays));
+    if (Number.isNaN(startMs)) return total;
+    const elapsed = Math.floor((Date.now() - startMs) / 86400000);
+    return Math.max(0, total - Math.max(0, elapsed));
   }
 
   function checkClientAccess(client) {
     if (!client) return { allowed: false, reason: "الحساب غير موجود" };
-    if (client.active === false) return { allowed: false, reason: "تم إيقاف استخدام هذا الحساب من لوحة الإدارة." };
-    const left = calcRemainingDays(client);
-    if (left <= 0) return { allowed: false, reason: "انتهت مدة الأيام المحددة لهذا المشترك." };
-    return { allowed: true, daysLeft: left };
+    if (client.active === false) return { allowed: false, reason: "الحساب موقوف من الإدارة." };
+    if (calcRemainingDays(client) <= 0) return { allowed: false, reason: "انتهت مدة الاشتراك." };
+    return { allowed: true };
   }
 
   function loadScriptOnce(src) {
@@ -286,7 +247,7 @@
       if (!firebase.apps.length) firebase.initializeApp(FIREBASE_CONFIG);
       db = firebase.firestore();
       isReady = true;
-      document.getElementById("connStatus").textContent = "متصل بـ Firestore (smart-net-control)";
+      document.getElementById("connStatus").textContent = "متصل بقاعدة البيانات";
       listenData();
     } catch (e) {
       document.getElementById("connStatus").textContent = "تعذر الاتصال بقاعدة البيانات";
@@ -296,30 +257,20 @@
   function listenData() {
     db.collection("clients").onSnapshot(snap => {
       store.clients = snap.docs.map(d => ({ id: d.id, ...d.data() }));
-      populateSelect();
-      if (activeOwnerNet) {
-        const current = store.clients.find(c => c.networkName === activeOwnerNet);
-        const chk = checkClientAccess(current);
-        if (!chk.allowed) {
-          logout(chk.reason);
-          return;
-        }
-      }
+      populateNetworkSelect();
       renderOwner();
     });
-
     db.collection("commands").orderBy("createdAt", "desc").onSnapshot(snap => {
       store.commands = snap.docs.map(d => ({ id: d.id, ...d.data() }));
       renderOwner();
     });
-
     db.collection("alerts").orderBy("createdAt", "desc").onSnapshot(snap => {
       store.alerts = snap.docs.map(d => ({ id: d.id, ...d.data() }));
       renderOwner();
     });
   }
 
-  function populateSelect() {
+  function populateNetworkSelect() {
     const sel = document.getElementById("loginNetworkSelect");
     const prev = sel.value;
     sel.innerHTML = store.clients.map(c => `<option value="${esc(c.networkName)}">${esc(c.networkName)}</option>`).join("");
@@ -327,38 +278,24 @@
   }
 
   function loginOwner() {
-    if (!isReady) return toast("انتظر اكتمال الاتصال بقاعدة البيانات");
+    if (!isReady) return toast("انتظر الاتصال بقاعدة البيانات");
     const netName = document.getElementById("loginNetworkSelect").value;
     const pin = document.getElementById("loginPin").value.trim();
-    const msgBox = document.getElementById("loginBlockMsg");
-    msgBox.classList.add("hidden");
-
     const client = store.clients.find(c => c.networkName === netName);
-    if (!client || String(client.pin) !== pin) {
-      return toast("رمز الدخول غير صحيح");
-    }
-
+    if (!client || String(client.pin) !== pin) return toast("رمز الدخول غير صحيح");
     const chk = checkClientAccess(client);
-    if (!chk.allowed) {
-      msgBox.textContent = chk.reason;
-      msgBox.classList.remove("hidden");
-      return;
-    }
+    if (!chk.allowed) return toast(chk.reason);
 
     activeOwnerNet = client.networkName;
     document.getElementById("loginPin").value = "";
     syncViews();
+    hydrateAssistantFields(client);
     renderOwner();
   }
 
-  function logout(reasonMsg) {
+  function logout() {
     activeOwnerNet = null;
     syncViews();
-    if (reasonMsg) {
-      const msgBox = document.getElementById("loginBlockMsg");
-      msgBox.textContent = reasonMsg;
-      msgBox.classList.remove("hidden");
-    }
   }
 
   function syncViews() {
@@ -369,26 +306,94 @@
     document.getElementById("sessionBadge").textContent = logged ? ("شبكة: " + activeOwnerNet) : "غير مسجل";
   }
 
-  function switchOwnerTab(tab) {
-    document.querySelectorAll("[data-otab]").forEach(b => b.classList.toggle("active", b.dataset.otab === tab));
-    document.querySelectorAll(".owner-tab").forEach(el => el.classList.toggle("hidden", el.id !== "otab-" + tab));
+  function getActiveClient() {
+    return store.clients.find(c => c.networkName === activeOwnerNet) || null;
   }
 
-  function toggleDeviceExtraFields() {
-    const isSetup = document.getElementById("devMode").value === "setup_new_receiver";
-    document.getElementById("boxMikrotikPort").classList.toggle("hidden", !isSetup);
-    document.getElementById("boxNewReceiver").classList.toggle("hidden", !isSetup);
+  function hydrateAssistantFields(client) {
+    if (!client) return;
+    const cloudEl = document.getElementById("msgCloudUrl");
+    const srcEl = document.getElementById("msgSourceLabel");
+    const userEl = document.getElementById("msgUsername");
+    if (cloudEl && !cloudEl.value) cloudEl.value = client.cloudUrl || "http://62.3.32.191:24182";
+    if (srcEl && !srcEl.value) srcEl.value = client.mikrotikNetworkName || client.telegramName || client.networkName || "";
+    if (userEl && !userEl.value) userEl.value = client.cloudUser || "";
   }
 
-  async function sendCommand(data) {
-    const client = store.clients.find(c => c.networkName === activeOwnerNet);
-    const chk = checkClientAccess(client);
-    if (!chk.allowed) return logout(chk.reason);
+  function fillQuickQuery(text) {
+    const el = document.getElementById("assistantMessageInput");
+    el.value = text;
+    el.focus();
+  }
+
+  async function sendAssistantMessage() {
+    const client = getActiveClient();
+    if (!client || !db) return;
+
+    const message = document.getElementById("assistantMessageInput").value.trim();
+    if (!message) return toast("اكتب رسالتك أو استعلامك للمساعد أولاً");
+
+    const cloudUrl = document.getElementById("msgCloudUrl").value.trim() || client.cloudUrl || "";
+    const dataFrom = document.getElementById("msgSourceLabel").value.trim() || (client.mikrotikNetworkName || client.telegramName || client.networkName);
+    const username = document.getElementById("msgUsername").value.trim() || client.cloudUser || "";
+    const password = document.getElementById("msgPassword").value.trim() || client.cloudPass || "";
+
+    const netAlerts = store.alerts
+      .filter(a => a.networkName === activeOwnerNet)
+      .slice(0, 20)
+      .map(a => ({
+        id: a.id,
+        category: a.category || "general",
+        message: a.message || "",
+        loginUser: a.loginUser || "",
+        loginIp: a.loginIp || "",
+        loginVia: a.loginVia || "",
+        fixStatus: a.fixStatus || "",
+        createdAt: a.createdAt || ""
+      }));
 
     const id = "cmd_" + Date.now();
     await db.collection("commands").doc(id).set({
       id,
       networkName: activeOwnerNet,
+      type: "assistant_message",
+      typeLabel: "رسالة للمساعد",
+      networkContext: {
+        networkName: client.networkName,
+        mikrotikNetworkName: client.mikrotikNetworkName || client.networkName,
+        cloudUrl,
+        cloudUser: username,
+        cloudPass: password,
+        telegramName: client.telegramName || client.networkName,
+        dataFrom
+      },
+      payload: {
+        message,
+        cloudUrl,
+        dataFrom,
+        username,
+        password,
+        alertsList: netAlerts
+      },
+      status: "pending",
+      result: "",
+      createdAt: new Date().toISOString()
+    });
+
+    document.getElementById("assistantMessageInput").value = "";
+    document.getElementById("msgPassword").value = "";
+    toast("تم إرسال رسالتك إلى المساعد");
+  }
+
+  async function requestMikrotikPieces() {
+    const client = getActiveClient();
+    if (!client || !db) return;
+    const id = "cmd_" + Date.now();
+    await db.collection("commands").doc(id).set({
+      id,
+      networkName: activeOwnerNet,
+      type: "list_mikrotik_pieces",
+      typeLabel: "سحب القطع من الميكروتيك",
       networkContext: {
         networkName: client.networkName,
         mikrotikNetworkName: client.mikrotikNetworkName || client.networkName,
@@ -399,51 +404,97 @@
       },
       status: "pending",
       result: "",
-      createdAt: new Date().toISOString(),
-      ...data
+      createdAt: new Date().toISOString()
     });
-    toast("تم إرسال الأمر مع بيانات الكلاود وتليجرام");
+    toast("تم طلب سحب القطع من الميكروتيك");
   }
 
-  function submitMikrotikOrder() {
-    const notes = document.getElementById("mkIssueInput").value.trim() || "فحص أعطال الميكروتيك وحلها دون فصل الشبكة";
-    sendCommand({ type: "mikrotik_fix", typeLabel: "فحص وإصلاح الميكروتيك", payload: { notes } });
-    document.getElementById("mkIssueInput").value = "";
-  }
-
-  function submitDeviceOrder() {
-    const mode = document.getElementById("devMode").value;
-    const pieceName = document.getElementById("devPieceName").value.trim();
-    const portName = document.getElementById("devPortName").value.trim();
-    const senderIp = document.getElementById("devSenderIp").value.trim();
-    const mikrotikPort = document.getElementById("devMikrotikPort").value.trim();
-    const newReceiver = document.getElementById("devNewReceiver").value.trim();
-    if (!pieceName || !senderIp) return toast("أدخل اسم/رقم القطعة و IP الجهاز المرسل");
-    if (mode === "setup_new_receiver" && !mikrotikPort) return toast("حدد منفذ الميكروتيك للجهاز الجديد");
-
-    sendCommand({
-      type: mode,
-      typeLabel: mode === "setup_new_receiver" ? "ضبط جهاز جديد مستلم من المرسل" : "فحص نقل جهاز والأجهزة المستلمة",
-      payload: { pieceName, portName, senderIp, mikrotikPort, newReceiver }
+  function getDiscoveredPieces(client) {
+    const list = [];
+    if (client && Array.isArray(client.mikrotikPieces)) {
+      for (const item of client.mikrotikPieces) {
+        if (typeof item === "string") {
+          list.push({ name: item, ip: item });
+        } else if (item && (item.name || item.ip)) {
+          list.push({ name: item.name || item.ip, ip: item.ip || item.name });
+        }
+      }
+    }
+    const myCmds = store.commands.filter(c => c.networkName === activeOwnerNet);
+    for (const c of myCmds) {
+      if (Array.isArray(c.pieces)) {
+        for (const item of c.pieces) {
+          if (typeof item === "string") list.push({ name: item, ip: item });
+          else if (item && (item.name || item.ip)) list.push({ name: item.name || item.ip, ip: item.ip || item.name });
+        }
+      }
+    }
+    const seen = new Set();
+    return list.filter(p => {
+      const key = `${p.name}|${p.ip}`;
+      if (seen.has(key)) return false;
+      seen.add(key);
+      return true;
     });
   }
 
-  function submitCardsOrder() {
-    const cardSystem = document.getElementById("cType").value;
-    const count = Number(document.getElementById("cCount").value);
-    const digits = Number(document.getElementById("cDigits").value);
-    const prefix = document.getElementById("cPrefix").value.trim();
-    const price = document.getElementById("cPrice").value.trim();
-    const image = document.getElementById("cImage").value.trim();
-    const quota = document.getElementById("cQuota").value.trim();
-    const validity = document.getElementById("cValidity").value.trim();
-    if (!count || !digits || !price || !quota || !validity) return toast("أكمل حقول الكروت المطلوبة");
+  function onPieceSelected() {
+    const client = getActiveClient();
+    const sel = document.getElementById("selectedPieceSelect");
+    const chosenName = sel.value;
+    if (!client || !chosenName) return;
+    const savedCreds = (client.pieceCredentials && client.pieceCredentials[chosenName]) || null;
+    if (savedCreds) {
+      document.getElementById("pieceUserInput").value = savedCreds.user || "";
+      document.getElementById("piecePassInput").value = savedCreds.pass || "";
+    }
+  }
 
-    sendCommand({
-      type: "print_cards",
-      typeLabel: `طباعة كروت (${cardSystem})`,
-      payload: { keepFixedTemplate: true, fields: { cardSystem, count, digits, prefix, price, image, quota, validity } }
+  async function inspectSelectedPiece() {
+    const client = getActiveClient();
+    if (!client || !db) return;
+    const pieceName = document.getElementById("selectedPieceSelect").value;
+    const pieceUser = document.getElementById("pieceUserInput").value.trim();
+    const piecePass = document.getElementById("piecePassInput").value.trim();
+    if (!pieceName) return toast("اختر القطعة أولاً");
+    if (!pieceUser || !piecePass) return toast("أدخل اسم المستخدم وكلمة المرور للقطعة");
+
+    const pieces = getDiscoveredPieces(client);
+    const pieceObj = pieces.find(p => p.name === pieceName) || { name: pieceName, ip: pieceName };
+
+    await db.collection("clients").doc(client.id).set({
+      pieceCredentials: {
+        ...(client.pieceCredentials || {}),
+        [pieceName]: { user: pieceUser, pass: piecePass }
+      }
+    }, { merge: true });
+
+    const id = "cmd_" + Date.now();
+    await db.collection("commands").doc(id).set({
+      id,
+      networkName: activeOwnerNet,
+      type: "inspect_piece_details",
+      typeLabel: "فحص القطعة ونوعها والمتصلين بها",
+      networkContext: {
+        networkName: client.networkName,
+        mikrotikNetworkName: client.mikrotikNetworkName || client.networkName,
+        cloudUrl: client.cloudUrl || "",
+        cloudUser: client.cloudUser || "",
+        cloudPass: client.cloudPass || "",
+        telegramName: client.telegramName || client.networkName
+      },
+      payload: {
+        pieceName: pieceObj.name,
+        pieceIp: pieceObj.ip,
+        pieceUser,
+        piecePass
+      },
+      status: "pending",
+      result: "",
+      createdAt: new Date().toISOString()
     });
+    document.getElementById("piecePassInput").value = "";
+    toast("تم إرسال بيانات القطعة للمساعد");
   }
 
   function statusBadge(st) {
@@ -459,37 +510,83 @@
 
   function renderOwner() {
     if (!activeOwnerNet) return;
-    const client = store.clients.find(c => c.networkName === activeOwnerNet) || {};
-    const daysLeft = calcRemainingDays(client);
+    const client = getActiveClient() || {};
+    hydrateAssistantFields(client);
+
     document.getElementById("clientNetName").textContent = activeOwnerNet;
-    document.getElementById("clientOwnerName").textContent = client.ownerName || activeOwnerNet;
-    document.getElementById("clientDaysLeft").textContent = daysLeft;
-    document.getElementById("clientTgName").textContent = client.telegramName || activeOwnerNet;
-    document.getElementById("clientCloudInfo").textContent = client.cloudUrl || "مرتبط بالشبكة";
+    document.getElementById("clientDaysLeft").textContent = calcRemainingDays(client);
+
+    const pieces = getDiscoveredPieces(client);
+    const selBox = document.getElementById("piecesSelectorBox");
+    const sel = document.getElementById("selectedPieceSelect");
+    if (pieces.length) {
+      selBox.classList.remove("hidden");
+      const prev = sel.value;
+      sel.innerHTML = pieces.map(p => `<option value="${esc(p.name)}">${esc(p.name)}${p.ip && p.ip !== p.name ? ` (${esc(p.ip)})` : ""}</option>`).join("");
+      if (prev && pieces.some(p => p.name === prev)) sel.value = prev;
+      onPieceSelected();
+    } else {
+      selBox.classList.add("hidden");
+    }
 
     const myCmds = store.commands.filter(c => c.networkName === activeOwnerNet);
-    const myAlerts = store.alerts.filter(a => a.networkName === activeOwnerNet);
-    document.getElementById("clientAlertCount").textContent = myAlerts.length;
+    const reports = [];
+    for (const c of myCmds) {
+      if (c.deviceReport || c.deviceName || c.deviceType || c.connectedDevices) {
+        const rep = c.deviceReport || {};
+        reports.push({
+          deviceName: rep.deviceName || c.deviceName || (c.payload && c.payload.pieceName) || "قطعة",
+          deviceType: rep.deviceType || c.deviceType || "غير محدد",
+          connectedDevices: rep.connectedDevices || c.connectedDevices || [],
+          summary: rep.summary || c.result || ""
+        });
+      }
+    }
+    for (const a of store.alerts.filter(x => x.networkName === activeOwnerNet)) {
+      if (a.deviceReport || a.deviceName || a.deviceType || a.connectedDevices) {
+        const rep = a.deviceReport || {};
+        reports.push({
+          deviceName: rep.deviceName || a.deviceName || "قطعة",
+          deviceType: rep.deviceType || a.deviceType || "غير محدد",
+          connectedDevices: rep.connectedDevices || a.connectedDevices || [],
+          summary: rep.summary || a.message || ""
+        });
+      }
+    }
 
-    document.getElementById("clientAlertsList").innerHTML = myAlerts.length
-      ? myAlerts.map(a => `<div class="list-item"><div class="meta"><span><b>${esc(a.networkName)}</b></span><span>${esc(a.fixStatus || "")}</span></div><div style="margin-top:6px;">${esc(a.message)}</div></div>`).join("")
-      : `<p class="note">لا توجد تنبيهات لهذه الشبكة حالياً.</p>`;
+    document.getElementById("pieceReportsList").innerHTML = reports.length
+      ? reports.map(r => {
+          const devs = Array.isArray(r.connectedDevices)
+            ? r.connectedDevices.map(d => typeof d === "string" ? d : (d.name || d.ip || JSON.stringify(d))).join("، ")
+            : String(r.connectedDevices || "-");
+          return `
+            <div class="report-box">
+              <div><b>اسم الجهاز:</b> ${esc(r.deviceName)}</div>
+              <div><b>نوع الجهاز:</b> ${esc(r.deviceType)}</div>
+              <div><b>الأجهزة المتصلة به:</b> ${esc(devs || "لا يوجد")}</div>
+              ${r.summary ? `<div class="note">ملاحظات: ${esc(r.summary)}</div>` : ""}
+            </div>`;
+        }).join("")
+      : `<p class="note">ستظهر هنا معلومات القطعة ونوعها والأجهزة المتصلة بها بعد دخول المساعد عليها.</p>`;
 
     document.getElementById("clientCommandsList").innerHTML = myCmds.length
       ? myCmds.map(c => {
           const p = c.payload || {};
-          let desc = "";
-          if (c.type === "print_cards" && p.fields) {
-            const f = p.fields;
-            desc = `النوع: <b>${esc(f.cardSystem)}</b> | العدد: <b>${esc(f.count)}</b> | الأرقام: <b>${esc(f.digits)}</b> | البادئة: <b>${esc(f.prefix || "-")}</b> | السعر: <b>${esc(f.price)}</b> | الصورة: <b>${esc(f.image || "افتراضي")}</b> | الباقة: <b>${esc(f.quota)}</b> | الصلاحية: <b>${esc(f.validity)}</b>`;
-          } else if (c.type === "inspect_transfer_clients" || c.type === "setup_new_receiver") {
-            desc = `القطعة: <b>${esc(p.pieceName || "-")}</b> | البورت: <b>${esc(p.portName || "-")}</b> | IP المرسل: <b>${esc(p.senderIp || "-")}</b>${p.mikrotikPort ? ` | المنفذ: <b>${esc(p.mikrotikPort)}</b>` : ""}${p.newReceiver ? ` | الجديد: <b>${esc(p.newReceiver)}</b>` : ""}`;
-          } else {
-            desc = esc(p.notes || "فحص وإصلاح الميكروتيك");
+          let detail = "سحب قائمة القطع من الميكروتيك";
+          if (c.type === "assistant_message") {
+            detail = `الرسالة: <b>${esc(p.message || "-")}</b> | الكلاود: <b>${esc(p.cloudUrl || "-")}</b> | البيانات من: <b>${esc(p.dataFrom || "-")}</b> | المستخدم: <b>${esc(p.username || "-")}</b> | الإشعارات المرفقة: <b>${Array.isArray(p.alertsList) ? p.alertsList.length : 0}</b>`;
+          } else if (p.pieceName) {
+            detail = `القطعة: <b>${esc(p.pieceName)}</b>${p.pieceIp ? ` (${esc(p.pieceIp)})` : ""} — المستخدم: <b>${esc(p.pieceUser || "-")}</b>`;
           }
-          return `<div class="list-item"><div class="meta"><span><b>${esc(c.typeLabel || c.type)}</b></span>${statusBadge(c.status)}</div><div style="margin-top:6px;font-size:13px;">${desc}</div>${c.result ? `<div class="note">النتيجة: ${esc(c.result)}</div>` : ""}</div>`;
+          const replyText = c.assistantReply || c.result || "";
+          return `
+            <div class="list-item">
+              <div class="meta"><span><b>${esc(c.typeLabel || c.type)}</b></span>${statusBadge(c.status)}</div>
+              <div style="margin-top:6px;font-size:13px;">${detail}</div>
+              ${replyText ? `<div class="note" style="color:#e2e8f0;"><b>رد المساعد:</b> ${esc(replyText)}</div>` : ""}
+            </div>`;
         }).join("")
-      : `<p class="note">لا توجد أوامر مرسلة بعد.</p>`;
+      : `<p class="note">لا توجد أوامر أو رسائل بعد.</p>`;
   }
 
   function esc(s) {

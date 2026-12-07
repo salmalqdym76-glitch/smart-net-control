@@ -110,7 +110,8 @@
     <div class="tabs">
       <button class="tab-btn active" data-tab="subscribers" onclick="switchTab('subscribers')">المشتركون والشبكات</button>
       <button class="tab-btn" data-tab="commands" onclick="switchTab('commands')">طابور الأوامر</button>
-      <button class="tab-btn" data-tab="alerts" onclick="switchTab('alerts')">تنبيهات تليجرام</button>
+      <button class="tab-btn" data-tab="alerts" onclick="switchTab('alerts')">تنبيهات تليجرام ودخول الميكروتيك</button>
+      <button class="tab-btn" data-tab="security" onclick="switchTab('security')">إعدادات الأدمن وكلمة المرور</button>
     </div>
 
     <!-- إدارة المشتركين -->
@@ -134,19 +135,19 @@
           <input type="number" id="newDays" min="1" value="30" />
         </div>
         <div>
-          <label>كلاود الشبكة (Cloud Host / URL)</label>
-          <input type="text" id="newCloudUrl" placeholder="مثال: xxxxx.sn.mynetname.net" />
+          <label>رابط الكلاود</label>
+          <input type="text" id="newCloudUrl" value="http://62.3.32.191:24182" />
         </div>
         <div>
           <label>اسم الشبكة في الميكروتيك</label>
           <input type="text" id="newMikrotikNet" placeholder="مثال: Mikrotik-AlNoor" />
         </div>
         <div>
-          <label>حساب الدخول في ميكروتيك الذهبي (كلاود)</label>
-          <input type="text" id="newCloudUser" placeholder="مثال: admin أو cloud-user" />
+          <label>اسم مستخدم الكلاود</label>
+          <input type="text" id="newCloudUser" placeholder="مستخدم الكلاود" />
         </div>
         <div>
-          <label>كلمة مرور الدخول بالكلاود</label>
+          <label>كلمة مرور الكلاود</label>
           <input type="text" id="newCloudPass" placeholder="كلمة مرور الكلاود" />
         </div>
         <div>
@@ -169,33 +170,75 @@
 
     <!-- طابور الأوامر -->
     <div id="tab-commands" class="card admin-section hidden">
-      <h3>أوامر أصحاب الشبكات (مع بيانات الكلاود واسم الشبكة في تليجرام)</h3>
+      <h3>أوامر أصحاب الشبكات</h3>
       <div id="commandsList"></div>
     </div>
 
-    <!-- تنبيهات تليجرام -->
+    <!-- تنبيهات تليجرام ودخول الميكروتيك -->
     <div id="tab-alerts" class="card admin-section hidden">
-      <h3>إرسال تنبيه تليجرام إلى شبكة محددة</h3>
+      <h3>إرسال تنبيه لصاحب الشبكة (تليجرام أو دخول على الميكروتيك)</h3>
       <div class="grid">
         <div>
-          <label>نص التنبيه</label>
-          <input type="text" id="alertMsg" placeholder="مثال: انقطاع على 192.168.5.101" />
+          <label>نوع الإشعار</label>
+          <select id="alertCategory" onchange="toggleLoginAlertFields()">
+            <option value="general">تنبيه شبكة / تليجرام</option>
+            <option value="mikrotik_login">إشعار دخول شخص على الميكروتيك</option>
+          </select>
         </div>
         <div>
-          <label>الشبكة المستهدفة (اختياري للمطابقة التلقائية)</label>
+          <label>الشبكة المستهدفة</label>
           <select id="alertTargetNet"></select>
         </div>
         <div>
-          <label>حالة المعالجة</label>
-          <input type="text" id="alertFixStatus" value="تم الفحص والمعالجة" />
+          <label>نص التنبيه أو تفاصيل الدخول</label>
+          <input type="text" id="alertMsg" placeholder="مثال: تم تسجيل دخول على الميكروتيك" />
+        </div>
+        <div id="boxLoginUser" class="hidden">
+          <label>اسم المستخدم الذي دخل</label>
+          <input type="text" id="alertLoginUser" placeholder="مثال: admin" />
+        </div>
+        <div id="boxLoginIp" class="hidden">
+          <label>IP / مصدر الدخول</label>
+          <input type="text" id="alertLoginIp" placeholder="مثال: 192.168.1.50" />
+        </div>
+        <div id="boxLoginVia" class="hidden">
+          <label>وسيلة الدخول</label>
+          <input type="text" id="alertLoginVia" value="ميكروتيك الذهبي / WinBox" />
+        </div>
+        <div>
+          <label>حالة التنبيه</label>
+          <input type="text" id="alertFixStatus" value="تم الرصد" />
         </div>
       </div>
       <div class="row-actions">
-        <button onclick="sendAlert()">إرسال التنبيه</button>
+        <button onclick="sendAlert()">إرسال الإشعار لصاحب الشبكة</button>
       </div>
       <hr style="border-color:var(--border); margin:16px 0;" />
       <h3>سجل التنبيهات</h3>
       <div id="alertsList"></div>
+    </div>
+
+    <!-- إعدادات الأدمن وتغيير كلمة المرور -->
+    <div id="tab-security" class="card admin-section hidden">
+      <h3>تغيير كلمة المرور الخاصة بالأدمن</h3>
+      <p class="note">يُحفظ الرمز الجديد في قاعدة البيانات ويُطبق فوراً على دخول الأدمن.</p>
+      <div class="grid">
+        <div>
+          <label>كلمة المرور الحالية للأدمن</label>
+          <input type="password" id="currentAdminPassInput" placeholder="أدخل الرمز الحالي" />
+        </div>
+        <div>
+          <label>كلمة المرور الجديدة للأدمن</label>
+          <input type="password" id="newAdminPassInput" placeholder="أدخل الرمز الجديد" />
+        </div>
+        <div>
+          <label>تأكيد كلمة المرور الجديدة</label>
+          <input type="password" id="confirmAdminPassInput" placeholder="أعد إدخال الرمز الجديد" />
+        </div>
+      </div>
+      <div class="row-actions">
+        <button class="success" onclick="changeAdminPassword()">حفظ كلمة مرور الأدمن</button>
+      </div>
     </div>
   </div>
 </div>
@@ -203,7 +246,8 @@
 <div id="toast" class="toast"></div>
 
 <script>
-  const ADMIN_PIN = "1234";
+  const DEFAULT_ADMIN_PIN = "1234";
+  const LOCAL_ADMIN_PIN_KEY = "smart_net_admin_pin_v1";
 
   const FIREBASE_CONFIG = {
     apiKey: "AIzaSyCJIcBloRK3AksZqfeC3pc8Q1TAMGhMAD8",
@@ -217,6 +261,7 @@
   let db = null;
   let isReady = false;
   let isLoggedIn = false;
+  let adminPin = localStorage.getItem(LOCAL_ADMIN_PIN_KEY) || DEFAULT_ADMIN_PIN;
   let store = { clients: [], commands: [], alerts: [] };
 
   function toast(msg) {
@@ -224,7 +269,17 @@
     el.textContent = msg;
     el.style.display = "block";
     clearTimeout(window._tt);
-    window._tt = setTimeout(() => { el.style.display = "none"; }, 2800);
+    window._tt = setTimeout(() => { el.style.display = "none"; }, 3000);
+  }
+
+  function toggleLoginAlertFields() {
+    const isLogin = document.getElementById("alertCategory").value === "mikrotik_login";
+    document.getElementById("boxLoginUser").classList.toggle("hidden", !isLogin);
+    document.getElementById("boxLoginIp").classList.toggle("hidden", !isLogin);
+    document.getElementById("boxLoginVia").classList.toggle("hidden", !isLogin);
+    if (isLogin && !document.getElementById("alertMsg").value.trim()) {
+      document.getElementById("alertMsg").value = "تم تسجيل دخول جديد على الميكروتيك";
+    }
   }
 
   function calcRemainingDays(client) {
@@ -256,29 +311,55 @@
       document.getElementById("connStatus").textContent = "متصل بـ Firestore (smart-net-control)";
       listenAll();
     } catch (e) {
-      document.getElementById("connStatus").textContent = "تعذر الاتصال بقاعدة البيانات";
+      document.getElementById("connStatus").textContent = "تعذر الاتصال بقاعدة البيانات (يعمل بالوضع المحلي)";
     }
   }
 
   function listenAll() {
+    if (!db) return;
+
+    db.collection("settings").doc("admin").onSnapshot(doc => {
+      if (doc.exists && doc.data() && doc.data().pin) {
+        adminPin = String(doc.data().pin);
+        localStorage.setItem(LOCAL_ADMIN_PIN_KEY, adminPin);
+      }
+    }, () => {});
+
     db.collection("clients").onSnapshot(snap => {
       store.clients = snap.docs.map(d => ({ id: d.id, ...d.data() }));
       populateAlertSelect();
       renderAdmin();
     });
+
     db.collection("commands").orderBy("createdAt", "desc").onSnapshot(snap => {
       store.commands = snap.docs.map(d => ({ id: d.id, ...d.data() }));
       renderAdmin();
     });
+
     db.collection("alerts").orderBy("createdAt", "desc").onSnapshot(snap => {
       store.alerts = snap.docs.map(d => ({ id: d.id, ...d.data() }));
       renderAdmin();
     });
   }
 
-  function loginAdmin() {
-    const pin = document.getElementById("adminPinInput").value.trim();
-    if (pin !== ADMIN_PIN) return toast("رمز الأدمن غير صحيح");
+  async function loginAdmin() {
+    const pinInput = document.getElementById("adminPinInput").value.trim();
+    if (!pinInput) return toast("أدخل رمز الأدمن");
+
+    if (db && isReady) {
+      try {
+        const snap = await db.collection("settings").doc("admin").get();
+        if (snap.exists && snap.data() && snap.data().pin) {
+          adminPin = String(snap.data().pin);
+          localStorage.setItem(LOCAL_ADMIN_PIN_KEY, adminPin);
+        }
+      } catch (e) {}
+    }
+
+    if (pinInput !== String(adminPin)) {
+      return toast("رمز الأدمن غير صحيح");
+    }
+
     isLoggedIn = true;
     document.getElementById("adminPinInput").value = "";
     syncAdminView();
@@ -288,6 +369,32 @@
   function logoutAdmin() {
     isLoggedIn = false;
     syncAdminView();
+  }
+
+  async function changeAdminPassword() {
+    const curPass = document.getElementById("currentAdminPassInput").value.trim();
+    const nextPass = document.getElementById("newAdminPassInput").value.trim();
+    const confirmPass = document.getElementById("confirmAdminPassInput").value.trim();
+
+    if (!curPass || !nextPass || !confirmPass) return toast("أكمل جميع حقول كلمة المرور");
+    if (curPass !== String(adminPin)) return toast("كلمة المرور الحالية غير صحيحة");
+    if (nextPass.length < 4) return toast("اجعل كلمة المرور الجديدة 4 أحرف/أرقام على الأقل");
+    if (nextPass !== confirmPass) return toast("تأكيد كلمة المرور غير متطابق");
+
+    adminPin = nextPass;
+    localStorage.setItem(LOCAL_ADMIN_PIN_KEY, nextPass);
+
+    if (db && isReady) {
+      await db.collection("settings").doc("admin").set({
+        pin: nextPass,
+        updatedAt: new Date().toISOString()
+      }, { merge: true });
+    }
+
+    document.getElementById("currentAdminPassInput").value = "";
+    document.getElementById("newAdminPassInput").value = "";
+    document.getElementById("confirmAdminPassInput").value = "";
+    toast("تم تغيير كلمة مرور الأدمن وحفظها بنجاح");
   }
 
   function syncAdminView() {
@@ -336,15 +443,17 @@
       mikrotikNetworkName,
       cloudUser,
       cloudPass,
+      cloudSavedOnce: !!(cloudUrl && cloudUser && cloudPass),
       telegramName,
       keywords
     });
 
-    ["newNetName","newOwnerName","newPin","newCloudUrl","newMikrotikNet","newCloudUser","newCloudPass","newTelegramName","newKeywords"].forEach(idEl => {
+    ["newNetName","newOwnerName","newPin","newMikrotikNet","newCloudUser","newCloudPass","newTelegramName","newKeywords"].forEach(idEl => {
       document.getElementById(idEl).value = "";
     });
+    document.getElementById("newCloudUrl").value = "http://62.3.32.191:24182";
     document.getElementById("newDays").value = "30";
-    toast("تمت إضافة الشبكة وبيانات الكلاود وتليجرام");
+    toast("تمت إضافة الشبكة والمشترك");
   }
 
   async function updateSubscriberDetails(id) {
@@ -366,6 +475,7 @@
       mikrotikNetworkName,
       cloudUser,
       cloudPass,
+      cloudSavedOnce: !!(cloudUrl && cloudUser && cloudPass),
       telegramName
     };
     if (days !== prevLeft) {
@@ -374,7 +484,7 @@
     }
 
     await db.collection("clients").doc(id).update(updatePayload);
-    toast("تم حفظ التعديلات (الرمز، الأيام، الكلاود، تليجرام)");
+    toast("تم حفظ التعديلات");
   }
 
   async function toggleSubscriberActive(id, nextActive) {
@@ -393,9 +503,14 @@
 
   async function sendAlert() {
     if (!isReady) return toast("انتظر اتصال قاعدة البيانات");
+    const category = document.getElementById("alertCategory").value;
     const message = document.getElementById("alertMsg").value.trim();
     const chosen = document.getElementById("alertTargetNet").value;
-    const fixStatus = document.getElementById("alertFixStatus").value.trim() || "تم الفحص والمعالجة";
+    const fixStatus = document.getElementById("alertFixStatus").value.trim() || (category === "mikrotik_login" ? "تنبيه دخول" : "تم الفحص والمعالجة");
+    const loginUser = document.getElementById("alertLoginUser").value.trim();
+    const loginIp = document.getElementById("alertLoginIp").value.trim();
+    const loginVia = document.getElementById("alertLoginVia").value.trim();
+
     if (!message) return toast("اكتب نص التنبيه");
 
     const networkName = chosen || matchNet(message);
@@ -405,14 +520,20 @@
     const id = "alert_" + Date.now();
     await db.collection("alerts").doc(id).set({
       id,
+      category,
       networkName,
       telegramName,
       message,
+      loginUser,
+      loginIp,
+      loginVia,
       fixStatus,
       createdAt: new Date().toISOString()
     });
     document.getElementById("alertMsg").value = "";
-    toast("تم إرسال التنبيه إلى شبكة: " + networkName);
+    document.getElementById("alertLoginUser").value = "";
+    document.getElementById("alertLoginIp").value = "";
+    toast("تم إرسال الإشعار إلى شبكة: " + networkName);
   }
 
   async function updateCmdStatus(id, status) {
@@ -448,9 +569,9 @@
                 <span class="${isActive ? "pill-on" : "pill-off"}">${isActive ? "مفعل" : "موقوف"} — متبقي ${left} يوم</span>
               </div>
               <div class="info-strip">
-                <div>كلاود الشبكة: <b>${esc(c.cloudUrl || "-")}</b></div>
-                <div>شبكة الميكروتيك: <b>${esc(c.mikrotikNetworkName || c.networkName)}</b></div>
-                <div>دخول الكلاود: <b>${esc(c.cloudUser || "-")}</b> / <b>${esc(c.cloudPass || "-")}</b></div>
+                <div>الكلاود: <b>${esc(c.cloudUrl || "-")}</b></div>
+                <div>مستخدم/كلمة الكلاود: <b>${esc(c.cloudUser || "-")}</b> / <b>${esc(c.cloudPass || "-")}</b></div>
+                <div>IP جديد محفوظ: <b>${esc(c.savedNewIpUser || "-")}</b> / <b>${esc(c.savedNewIpPass || "-")}</b></div>
               </div>
               <div class="grid" style="margin-top:10px;">
                 <div>
@@ -462,15 +583,15 @@
                   <input type="number" id="days_${esc(c.id)}" min="0" value="${esc(left)}" />
                 </div>
                 <div>
-                  <label>كلاود الشبكة</label>
-                  <input type="text" id="cloud_${esc(c.id)}" value="${esc(c.cloudUrl || "")}" />
+                  <label>رابط الكلاود</label>
+                  <input type="text" id="cloud_${esc(c.id)}" value="${esc(c.cloudUrl || "http://62.3.32.191:24182")}" />
                 </div>
                 <div>
                   <label>اسم الشبكة في الميكروتيك</label>
                   <input type="text" id="mknet_${esc(c.id)}" value="${esc(c.mikrotikNetworkName || c.networkName)}" />
                 </div>
                 <div>
-                  <label>مستخدم دخول الكلاود</label>
+                  <label>اسم مستخدم الكلاود</label>
                   <input type="text" id="cuser_${esc(c.id)}" value="${esc(c.cloudUser || "")}" />
                 </div>
                 <div>
@@ -501,9 +622,9 @@
             const f = p.fields;
             desc = `النوع: <b>${esc(f.cardSystem)}</b> | العدد: <b>${esc(f.count)}</b> | الأرقام: <b>${esc(f.digits)}</b> | البادئة: <b>${esc(f.prefix || "-")}</b> | السعر: <b>${esc(f.price)}</b> | الصورة: <b>${esc(f.image || "افتراضي")}</b> | الباقة: <b>${esc(f.quota)}</b> | الصلاحية: <b>${esc(f.validity)}</b>`;
           } else if (c.type === "inspect_transfer_clients" || c.type === "setup_new_receiver") {
-            desc = `القطعة: <b>${esc(p.pieceName || "-")}</b> | البورت: <b>${esc(p.portName || "-")}</b> | IP المرسل: <b>${esc(p.senderIp || "-")}</b>${p.mikrotikPort ? ` | المنفذ: <b>${esc(p.mikrotikPort)}</b>` : ""}${p.newReceiver ? ` | الجديد: <b>${esc(p.newReceiver)}</b>` : ""}`;
+            desc = `الصفة: <b>${esc(p.roleLabel || "قطعة")}</b> | القطعة: <b>${esc(p.pieceName || "-")}</b> | IP المرسل: <b>${esc(p.senderIp || "-")}</b>${p.receiverIp ? ` | IP المستلم: <b>${esc(p.receiverIp)}</b>` : ""} | المنفذ: <b>بحث تلقائي</b>${p.newIpUser ? ` | مستخدم المستلم: <b>${esc(p.newIpUser)}</b> / <b>${esc(p.newIpPass || "")}</b>` : ""}`;
           } else {
-            desc = esc(p.notes || "فحص وإصلاح الميكروتيك");
+            desc = `مستخدم الفحص: <b>${esc(p.inspectUser || "-")}</b> | كلمة المرور: <b>${esc(p.inspectPass || "-")}</b> — ${esc(p.notes || "فحص وإصلاح الميكروتيك")}`;
           }
           return `
             <div class="list-item">
@@ -512,9 +633,9 @@
                 ${statusBadge(c.status)}
               </div>
               <div class="info-strip">
-                <div>كلاود الشبكة: <b>${esc(netCtx.cloudUrl || "-")}</b></div>
+                <div>الكلاود: <b>${esc(netCtx.cloudUrl || "-")}</b></div>
+                <div>مستخدم/كلمة الكلاود: <b>${esc(netCtx.cloudUser || "-")}</b> / <b>${esc(netCtx.cloudPass || "-")}</b></div>
                 <div>شبكة الميكروتيك: <b>${esc(netCtx.mikrotikNetworkName || c.networkName)}</b></div>
-                <div>دخول الكلاود: <b>${esc(netCtx.cloudUser || "-")}</b> / <b>${esc(netCtx.cloudPass || "-")}</b></div>
               </div>
               <div style="margin-top:8px;font-size:13px;">${desc}</div>
               <div class="row-actions">
@@ -527,7 +648,10 @@
       : `<p class="note">لا توجد أوامر بعد.</p>`;
 
     document.getElementById("alertsList").innerHTML = store.alerts.length
-      ? store.alerts.map(a => `<div class="list-item"><div class="meta"><span>الشبكة: <b>${esc(a.networkName)}</b> (تليجرام: <b>${esc(a.telegramName || a.networkName)}</b>)</span><span>${esc(a.fixStatus || "")}</span></div><div style="margin-top:6px;">${esc(a.message)}</div></div>`).join("")
+      ? store.alerts.map(a => {
+          const extra = [a.loginUser ? "المستخدم: " + a.loginUser : "", a.loginIp ? "IP: " + a.loginIp : "", a.loginVia ? "عبر: " + a.loginVia : ""].filter(Boolean).join(" | ");
+          return `<div class="list-item"><div class="meta"><span>الشبكة: <b>${esc(a.networkName)}</b> (${a.category === "mikrotik_login" ? "دخول ميكروتيك" : "تنبيه"})</span><span>${esc(a.fixStatus || "")}</span></div><div style="margin-top:6px;">${esc(a.message)}${extra ? " — " + esc(extra) : ""}</div></div>`;
+        }).join("")
       : `<p class="note">لا توجد تنبيهات بعد.</p>`;
   }
 
