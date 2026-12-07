@@ -1,0 +1,542 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>لوحة تحكم الأدمن - إدارة الشبكات والكلاود</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --card: #1e293b;
+      --card-2: #0b1220;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --primary: #2563eb;
+      --primary-hover: #1d4ed8;
+      --success: #16a34a;
+      --warning: #d97706;
+      --danger: #dc2626;
+      --border: #334155;
+    }
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, "Segoe UI", Tahoma, sans-serif; }
+    body { margin: 0; background: var(--bg); color: var(--text); padding: 14px; line-height: 1.5; }
+    .container { max-width: 1020px; margin: 0 auto; }
+    .topbar {
+      display: flex; flex-wrap: wrap; gap: 10px; justify-content: space-between; align-items: center;
+      background: var(--card); border: 1px solid var(--border); padding: 14px; border-radius: 12px; margin-bottom: 14px;
+    }
+    .brand h1 { margin: 0; font-size: 18px; }
+    .brand small { color: var(--muted); font-size: 12px; }
+    .badge {
+      display: inline-block; padding: 4px 10px; border-radius: 999px; font-size: 12px; font-weight: 700;
+      background: rgba(37,99,235,.2); color: #93c5fd; border: 1px solid rgba(59,130,246,.4);
+    }
+    .card {
+      background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 14px; margin-bottom: 14px;
+    }
+    .card h2, .card h3 { margin: 0 0 10px; font-size: 16px; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(195px, 1fr)); gap: 10px; }
+    label { display: block; font-size: 12px; color: var(--muted); margin-bottom: 4px; }
+    input, select {
+      width: 100%; padding: 9px 10px; border-radius: 8px; border: 1px solid var(--border);
+      background: var(--card-2); color: var(--text); font-size: 14px;
+    }
+    button {
+      padding: 9px 13px; border: 0; border-radius: 8px; cursor: pointer; font-weight: 700; font-size: 12px;
+      background: var(--primary); color: #fff;
+    }
+    button:hover { background: var(--primary-hover); }
+    button.secondary { background: #334155; }
+    button.success { background: var(--success); }
+    button.warning { background: var(--warning); }
+    button.danger { background: var(--danger); }
+    .row-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+    .tabs { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
+    .tab-btn { background: var(--card-2); border: 1px solid var(--border); color: var(--muted); font-size: 13px; }
+    .tab-btn.active { background: var(--primary); color: #fff; border-color: var(--primary); }
+    .list-item {
+      background: var(--card-2); border: 1px solid var(--border); border-radius: 10px; padding: 12px; margin-bottom: 10px;
+    }
+    .meta { display: flex; flex-wrap: wrap; gap: 8px; justify-content: space-between; align-items: center; font-size: 12px; color: var(--muted); }
+    .info-strip {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 8px;
+      background: var(--card); border: 1px dashed var(--border); border-radius: 8px; padding: 8px 10px; margin-top: 8px; font-size: 12px;
+    }
+    .pill-on { background: rgba(22,163,74,.2); color: #86efac; padding: 2px 8px; border-radius: 6px; font-weight: 700; }
+    .pill-off { background: rgba(220,38,38,.25); color: #fca5a5; padding: 2px 8px; border-radius: 6px; font-weight: 700; }
+    .status { padding: 3px 9px; border-radius: 6px; font-weight: 700; font-size: 11px; }
+    .st-pending { background: rgba(217,119,6,.2); color: #fcd34d; }
+    .st-processing { background: rgba(37,99,235,.25); color: #93c5fd; }
+    .st-done { background: rgba(22,163,74,.25); color: #86efac; }
+    .st-error { background: rgba(220,38,38,.25); color: #fca5a5; }
+    .hidden { display: none; }
+    .note { font-size: 12px; color: var(--muted); margin-top: 6px; }
+    .toast {
+      position: fixed; bottom: 16px; left: 16px; right: 16px; max-width: 420px; margin: 0 auto;
+      background: #020617; border: 1px solid #3b82f6; color: #fff; padding: 10px 14px; border-radius: 10px;
+      z-index: 999; display: none; font-size: 13px; text-align: center;
+    }
+  </style>
+</head>
+<body>
+<div class="container">
+  <div class="topbar">
+    <div class="brand">
+      <h1>لوحة تحكم الأدمن - إدارة الشبكات والكلاود</h1>
+      <small id="connStatus">جاري الاتصال بقاعدة البيانات...</small>
+    </div>
+    <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
+      <span class="badge">الأدمن</span>
+      <button id="logoutBtn" class="secondary hidden" onclick="logoutAdmin()">خروج</button>
+    </div>
+  </div>
+
+  <!-- دخول الأدمن -->
+  <div id="adminLoginCard" class="card">
+    <h2>دخول الأدمن</h2>
+    <div class="grid">
+      <div>
+        <label>الرقم السري للأدمن</label>
+        <input type="password" id="adminPinInput" placeholder="أدخل رمز الأدمن" />
+      </div>
+    </div>
+    <div class="row-actions">
+      <button onclick="loginAdmin()">دخول</button>
+    </div>
+  </div>
+
+  <!-- محتوى لوحة الأدمن -->
+  <div id="adminPanel" class="hidden">
+    <div class="tabs">
+      <button class="tab-btn active" data-tab="subscribers" onclick="switchTab('subscribers')">المشتركون والشبكات</button>
+      <button class="tab-btn" data-tab="commands" onclick="switchTab('commands')">طابور الأوامر</button>
+      <button class="tab-btn" data-tab="alerts" onclick="switchTab('alerts')">تنبيهات تليجرام</button>
+    </div>
+
+    <!-- إدارة المشتركين -->
+    <div id="tab-subscribers" class="card admin-section">
+      <h3>إضافة شبكة / مشترك جديد</h3>
+      <div class="grid">
+        <div>
+          <label>اسم الشبكة في البوابة</label>
+          <input type="text" id="newNetName" placeholder="مثال: شبكة النور" />
+        </div>
+        <div>
+          <label>اسم المالك</label>
+          <input type="text" id="newOwnerName" placeholder="مثال: أبو محمد" />
+        </div>
+        <div>
+          <label>الرقم السري لدخول البوابة (PIN)</label>
+          <input type="text" id="newPin" placeholder="مثال: 4455" />
+        </div>
+        <div>
+          <label>عدد الأيام المحددة</label>
+          <input type="number" id="newDays" min="1" value="30" />
+        </div>
+        <div>
+          <label>كلاود الشبكة (Cloud Host / URL)</label>
+          <input type="text" id="newCloudUrl" placeholder="مثال: xxxxx.sn.mynetname.net" />
+        </div>
+        <div>
+          <label>اسم الشبكة في الميكروتيك</label>
+          <input type="text" id="newMikrotikNet" placeholder="مثال: Mikrotik-AlNoor" />
+        </div>
+        <div>
+          <label>حساب الدخول في ميكروتيك الذهبي (كلاود)</label>
+          <input type="text" id="newCloudUser" placeholder="مثال: admin أو cloud-user" />
+        </div>
+        <div>
+          <label>كلمة مرور الدخول بالكلاود</label>
+          <input type="text" id="newCloudPass" placeholder="كلمة مرور الكلاود" />
+        </div>
+        <div>
+          <label>اسم الشبكة في تليجرام</label>
+          <input type="text" id="newTelegramName" placeholder="مثال: شبكة النور" />
+        </div>
+        <div>
+          <label>كلمات ربط إضافية في تليجرام (بفاصلة)</label>
+          <input type="text" id="newKeywords" placeholder="مثال: النور, 192.168.10." />
+        </div>
+      </div>
+      <div class="row-actions">
+        <button class="success" onclick="addSubscriber()">إضافة الشبكة والمشترك</button>
+      </div>
+
+      <hr style="border-color:var(--border); margin:16px 0;" />
+      <h3>إدارة المشتركين الحاليين (تغيير PIN / الأيام / الكلاود وتليجرام / الإيقاف)</h3>
+      <div id="subscribersList"></div>
+    </div>
+
+    <!-- طابور الأوامر -->
+    <div id="tab-commands" class="card admin-section hidden">
+      <h3>أوامر أصحاب الشبكات (مع بيانات الكلاود واسم الشبكة في تليجرام)</h3>
+      <div id="commandsList"></div>
+    </div>
+
+    <!-- تنبيهات تليجرام -->
+    <div id="tab-alerts" class="card admin-section hidden">
+      <h3>إرسال تنبيه تليجرام إلى شبكة محددة</h3>
+      <div class="grid">
+        <div>
+          <label>نص التنبيه</label>
+          <input type="text" id="alertMsg" placeholder="مثال: انقطاع على 192.168.5.101" />
+        </div>
+        <div>
+          <label>الشبكة المستهدفة (اختياري للمطابقة التلقائية)</label>
+          <select id="alertTargetNet"></select>
+        </div>
+        <div>
+          <label>حالة المعالجة</label>
+          <input type="text" id="alertFixStatus" value="تم الفحص والمعالجة" />
+        </div>
+      </div>
+      <div class="row-actions">
+        <button onclick="sendAlert()">إرسال التنبيه</button>
+      </div>
+      <hr style="border-color:var(--border); margin:16px 0;" />
+      <h3>سجل التنبيهات</h3>
+      <div id="alertsList"></div>
+    </div>
+  </div>
+</div>
+
+<div id="toast" class="toast"></div>
+
+<script>
+  const ADMIN_PIN = "1234";
+
+  const FIREBASE_CONFIG = {
+    apiKey: "AIzaSyCJIcBloRK3AksZqfeC3pc8Q1TAMGhMAD8",
+    authDomain: "smart-net-control.firebaseapp.com",
+    projectId: "smart-net-control",
+    storageBucket: "smart-net-control.firebasestorage.app",
+    messagingSenderId: "798382987918",
+    appId: "1:798382987918:web:6223e452bc242ab38547df"
+  };
+
+  let db = null;
+  let isReady = false;
+  let isLoggedIn = false;
+  let store = { clients: [], commands: [], alerts: [] };
+
+  function toast(msg) {
+    const el = document.getElementById("toast");
+    el.textContent = msg;
+    el.style.display = "block";
+    clearTimeout(window._tt);
+    window._tt = setTimeout(() => { el.style.display = "none"; }, 2800);
+  }
+
+  function calcRemainingDays(client) {
+    const total = Number(client.days || 0);
+    const startMs = client.startDate ? new Date(client.startDate).getTime() : Date.now();
+    if (Number.isNaN(startMs)) return total;
+    const elapsed = Math.floor((Date.now() - startMs) / 86400000);
+    return Math.max(0, total - Math.max(0, elapsed));
+  }
+
+  function loadScriptOnce(src) {
+    return new Promise((resolve, reject) => {
+      if (document.querySelector(`script[src="${src}"]`)) return resolve();
+      const s = document.createElement("script");
+      s.src = src;
+      s.onload = resolve;
+      s.onerror = reject;
+      document.head.appendChild(s);
+    });
+  }
+
+  async function initDb() {
+    try {
+      await loadScriptOnce("https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js");
+      await loadScriptOnce("https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js");
+      if (!firebase.apps.length) firebase.initializeApp(FIREBASE_CONFIG);
+      db = firebase.firestore();
+      isReady = true;
+      document.getElementById("connStatus").textContent = "متصل بـ Firestore (smart-net-control)";
+      listenAll();
+    } catch (e) {
+      document.getElementById("connStatus").textContent = "تعذر الاتصال بقاعدة البيانات";
+    }
+  }
+
+  function listenAll() {
+    db.collection("clients").onSnapshot(snap => {
+      store.clients = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+      populateAlertSelect();
+      renderAdmin();
+    });
+    db.collection("commands").orderBy("createdAt", "desc").onSnapshot(snap => {
+      store.commands = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+      renderAdmin();
+    });
+    db.collection("alerts").orderBy("createdAt", "desc").onSnapshot(snap => {
+      store.alerts = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+      renderAdmin();
+    });
+  }
+
+  function loginAdmin() {
+    const pin = document.getElementById("adminPinInput").value.trim();
+    if (pin !== ADMIN_PIN) return toast("رمز الأدمن غير صحيح");
+    isLoggedIn = true;
+    document.getElementById("adminPinInput").value = "";
+    syncAdminView();
+    renderAdmin();
+  }
+
+  function logoutAdmin() {
+    isLoggedIn = false;
+    syncAdminView();
+  }
+
+  function syncAdminView() {
+    document.getElementById("adminLoginCard").classList.toggle("hidden", isLoggedIn);
+    document.getElementById("adminPanel").classList.toggle("hidden", !isLoggedIn);
+    document.getElementById("logoutBtn").classList.toggle("hidden", !isLoggedIn);
+  }
+
+  function switchTab(tab) {
+    document.querySelectorAll("[data-tab]").forEach(b => b.classList.toggle("active", b.dataset.tab === tab));
+    document.querySelectorAll(".admin-section").forEach(el => el.classList.toggle("hidden", el.id !== "tab-" + tab));
+  }
+
+  function populateAlertSelect() {
+    const sel = document.getElementById("alertTargetNet");
+    sel.innerHTML = `<option value="">مطابقة تلقائية</option>` +
+      store.clients.map(c => `<option value="${esc(c.networkName)}">${esc(c.networkName)} (${esc(c.telegramName || c.networkName)})</option>`).join("");
+  }
+
+  async function addSubscriber() {
+    if (!isReady) return toast("انتظر اتصال قاعدة البيانات");
+    const networkName = document.getElementById("newNetName").value.trim();
+    const ownerName = document.getElementById("newOwnerName").value.trim();
+    const pin = document.getElementById("newPin").value.trim();
+    const days = Number(document.getElementById("newDays").value || 30);
+    const cloudUrl = document.getElementById("newCloudUrl").value.trim();
+    const mikrotikNetworkName = document.getElementById("newMikrotikNet").value.trim() || networkName;
+    const cloudUser = document.getElementById("newCloudUser").value.trim();
+    const cloudPass = document.getElementById("newCloudPass").value.trim();
+    const telegramName = document.getElementById("newTelegramName").value.trim() || networkName;
+    const extraKeywords = document.getElementById("newKeywords").value.split(",").map(s => s.trim()).filter(Boolean);
+    const keywords = Array.from(new Set([networkName, telegramName, mikrotikNetworkName, ...extraKeywords].filter(Boolean)));
+
+    if (!networkName || !pin || days < 1) return toast("أدخل اسم الشبكة والرمز وعدد الأيام");
+
+    const id = "client_" + Date.now();
+    await db.collection("clients").doc(id).set({
+      id,
+      networkName,
+      ownerName: ownerName || networkName,
+      pin,
+      days,
+      startDate: new Date().toISOString(),
+      active: true,
+      cloudUrl,
+      mikrotikNetworkName,
+      cloudUser,
+      cloudPass,
+      telegramName,
+      keywords
+    });
+
+    ["newNetName","newOwnerName","newPin","newCloudUrl","newMikrotikNet","newCloudUser","newCloudPass","newTelegramName","newKeywords"].forEach(idEl => {
+      document.getElementById(idEl).value = "";
+    });
+    document.getElementById("newDays").value = "30";
+    toast("تمت إضافة الشبكة وبيانات الكلاود وتليجرام");
+  }
+
+  async function updateSubscriberDetails(id) {
+    const pin = document.getElementById("pin_" + id).value.trim();
+    const days = Number(document.getElementById("days_" + id).value || 0);
+    const cloudUrl = document.getElementById("cloud_" + id).value.trim();
+    const mikrotikNetworkName = document.getElementById("mknet_" + id).value.trim();
+    const cloudUser = document.getElementById("cuser_" + id).value.trim();
+    const cloudPass = document.getElementById("cpass_" + id).value.trim();
+    const telegramName = document.getElementById("tg_" + id).value.trim();
+
+    if (!pin) return toast("الرمز السري مطلوب");
+
+    const current = store.clients.find(c => c.id === id) || {};
+    const prevLeft = calcRemainingDays(current);
+    const updatePayload = {
+      pin,
+      cloudUrl,
+      mikrotikNetworkName,
+      cloudUser,
+      cloudPass,
+      telegramName
+    };
+    if (days !== prevLeft) {
+      updatePayload.days = Math.max(0, days);
+      updatePayload.startDate = new Date().toISOString();
+    }
+
+    await db.collection("clients").doc(id).update(updatePayload);
+    toast("تم حفظ التعديلات (الرمز، الأيام، الكلاود، تليجرام)");
+  }
+
+  async function toggleSubscriberActive(id, nextActive) {
+    await db.collection("clients").doc(id).update({ active: nextActive });
+    toast(nextActive ? "تم تفعيل حساب المشترك" : "تم إيقاف حساب المشترك");
+  }
+
+  function matchNet(text) {
+    const low = String(text || "").toLowerCase();
+    for (const c of store.clients) {
+      const keys = [c.networkName, c.telegramName, c.mikrotikNetworkName, ...(c.keywords || [])].filter(Boolean);
+      if (keys.some(k => low.includes(String(k).toLowerCase()))) return c.networkName;
+    }
+    return "غير مصنف";
+  }
+
+  async function sendAlert() {
+    if (!isReady) return toast("انتظر اتصال قاعدة البيانات");
+    const message = document.getElementById("alertMsg").value.trim();
+    const chosen = document.getElementById("alertTargetNet").value;
+    const fixStatus = document.getElementById("alertFixStatus").value.trim() || "تم الفحص والمعالجة";
+    if (!message) return toast("اكتب نص التنبيه");
+
+    const networkName = chosen || matchNet(message);
+    const clientObj = store.clients.find(c => c.networkName === networkName);
+    const telegramName = (clientObj && clientObj.telegramName) || networkName;
+
+    const id = "alert_" + Date.now();
+    await db.collection("alerts").doc(id).set({
+      id,
+      networkName,
+      telegramName,
+      message,
+      fixStatus,
+      createdAt: new Date().toISOString()
+    });
+    document.getElementById("alertMsg").value = "";
+    toast("تم إرسال التنبيه إلى شبكة: " + networkName);
+  }
+
+  async function updateCmdStatus(id, status) {
+    await db.collection("commands").doc(id).update({
+      status,
+      result: status === "done" ? "تم التنفيذ" : (status === "error" ? "يوجد خطأ" : "قيد التنفيذ"),
+      updatedAt: new Date().toISOString()
+    });
+  }
+
+  function statusBadge(st) {
+    const map = {
+      pending: ["قيد الانتظار", "st-pending"],
+      processing: ["قيد التنفيذ", "st-processing"],
+      done: ["مكتمل", "st-done"],
+      error: ["خطأ", "st-error"]
+    };
+    const [lbl, cls] = map[st] || [st, "st-pending"];
+    return `<span class="status ${cls}">${lbl}</span>`;
+  }
+
+  function renderAdmin() {
+    if (!isLoggedIn) return;
+
+    document.getElementById("subscribersList").innerHTML = store.clients.length
+      ? store.clients.map(c => {
+          const left = calcRemainingDays(c);
+          const isActive = c.active !== false;
+          return `
+            <div class="list-item">
+              <div class="meta">
+                <span><b>${esc(c.networkName)}</b> (${esc(c.ownerName || c.networkName)}) — تليجرام: <b>${esc(c.telegramName || c.networkName)}</b></span>
+                <span class="${isActive ? "pill-on" : "pill-off"}">${isActive ? "مفعل" : "موقوف"} — متبقي ${left} يوم</span>
+              </div>
+              <div class="info-strip">
+                <div>كلاود الشبكة: <b>${esc(c.cloudUrl || "-")}</b></div>
+                <div>شبكة الميكروتيك: <b>${esc(c.mikrotikNetworkName || c.networkName)}</b></div>
+                <div>دخول الكلاود: <b>${esc(c.cloudUser || "-")}</b> / <b>${esc(c.cloudPass || "-")}</b></div>
+              </div>
+              <div class="grid" style="margin-top:10px;">
+                <div>
+                  <label>الرقم السري (PIN)</label>
+                  <input type="text" id="pin_${esc(c.id)}" value="${esc(c.pin || "")}" />
+                </div>
+                <div>
+                  <label>الأيام من الآن</label>
+                  <input type="number" id="days_${esc(c.id)}" min="0" value="${esc(left)}" />
+                </div>
+                <div>
+                  <label>كلاود الشبكة</label>
+                  <input type="text" id="cloud_${esc(c.id)}" value="${esc(c.cloudUrl || "")}" />
+                </div>
+                <div>
+                  <label>اسم الشبكة في الميكروتيك</label>
+                  <input type="text" id="mknet_${esc(c.id)}" value="${esc(c.mikrotikNetworkName || c.networkName)}" />
+                </div>
+                <div>
+                  <label>مستخدم دخول الكلاود</label>
+                  <input type="text" id="cuser_${esc(c.id)}" value="${esc(c.cloudUser || "")}" />
+                </div>
+                <div>
+                  <label>كلمة مرور الكلاود</label>
+                  <input type="text" id="cpass_${esc(c.id)}" value="${esc(c.cloudPass || "")}" />
+                </div>
+                <div>
+                  <label>اسم الشبكة في تليجرام</label>
+                  <input type="text" id="tg_${esc(c.id)}" value="${esc(c.telegramName || c.networkName)}" />
+                </div>
+              </div>
+              <div class="row-actions">
+                <button onclick="updateSubscriberDetails('${esc(c.id)}')">حفظ التعديلات</button>
+                <button class="${isActive ? "danger" : "success"}" onclick="toggleSubscriberActive('${esc(c.id)}', ${!isActive})">
+                  ${isActive ? "إيقاف المشترك" : "تفعيل المشترك"}
+                </button>
+              </div>
+            </div>`;
+        }).join("")
+      : `<p class="note">لا يوجد مشتركين مسجلين بعد.</p>`;
+
+    document.getElementById("commandsList").innerHTML = store.commands.length
+      ? store.commands.map(c => {
+          const p = c.payload || {};
+          const netCtx = c.networkContext || {};
+          let desc = "";
+          if (c.type === "print_cards" && p.fields) {
+            const f = p.fields;
+            desc = `النوع: <b>${esc(f.cardSystem)}</b> | العدد: <b>${esc(f.count)}</b> | الأرقام: <b>${esc(f.digits)}</b> | البادئة: <b>${esc(f.prefix || "-")}</b> | السعر: <b>${esc(f.price)}</b> | الصورة: <b>${esc(f.image || "افتراضي")}</b> | الباقة: <b>${esc(f.quota)}</b> | الصلاحية: <b>${esc(f.validity)}</b>`;
+          } else if (c.type === "inspect_transfer_clients" || c.type === "setup_new_receiver") {
+            desc = `القطعة: <b>${esc(p.pieceName || "-")}</b> | البورت: <b>${esc(p.portName || "-")}</b> | IP المرسل: <b>${esc(p.senderIp || "-")}</b>${p.mikrotikPort ? ` | المنفذ: <b>${esc(p.mikrotikPort)}</b>` : ""}${p.newReceiver ? ` | الجديد: <b>${esc(p.newReceiver)}</b>` : ""}`;
+          } else {
+            desc = esc(p.notes || "فحص وإصلاح الميكروتيك");
+          }
+          return `
+            <div class="list-item">
+              <div class="meta">
+                <span><b>${esc(c.networkName)}</b> (تليجرام: <b>${esc(netCtx.telegramName || c.networkName)}</b>) — ${esc(c.typeLabel || c.type)}</span>
+                ${statusBadge(c.status)}
+              </div>
+              <div class="info-strip">
+                <div>كلاود الشبكة: <b>${esc(netCtx.cloudUrl || "-")}</b></div>
+                <div>شبكة الميكروتيك: <b>${esc(netCtx.mikrotikNetworkName || c.networkName)}</b></div>
+                <div>دخول الكلاود: <b>${esc(netCtx.cloudUser || "-")}</b> / <b>${esc(netCtx.cloudPass || "-")}</b></div>
+              </div>
+              <div style="margin-top:8px;font-size:13px;">${desc}</div>
+              <div class="row-actions">
+                <button onclick="updateCmdStatus('${esc(c.id)}','processing')">قيد التنفيذ</button>
+                <button class="success" onclick="updateCmdStatus('${esc(c.id)}','done')">مكتمل</button>
+                <button class="danger" onclick="updateCmdStatus('${esc(c.id)}','error')">خطأ</button>
+              </div>
+            </div>`;
+        }).join("")
+      : `<p class="note">لا توجد أوامر بعد.</p>`;
+
+    document.getElementById("alertsList").innerHTML = store.alerts.length
+      ? store.alerts.map(a => `<div class="list-item"><div class="meta"><span>الشبكة: <b>${esc(a.networkName)}</b> (تليجرام: <b>${esc(a.telegramName || a.networkName)}</b>)</span><span>${esc(a.fixStatus || "")}</span></div><div style="margin-top:6px;">${esc(a.message)}</div></div>`).join("")
+      : `<p class="note">لا توجد تنبيهات بعد.</p>`;
+  }
+
+  function esc(s) {
+    return String(s ?? "").replace(/[&<>"']/g, m => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[m]));
+  }
+
+  syncAdminView();
+  initDb();
+</script>
+</body>
+</html>
