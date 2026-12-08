@@ -57,6 +57,7 @@
     button.success { background: var(--success); }
     button.warn { background: var(--warn); }
     button.danger { background: var(--danger); }
+    button.btn-sm { padding: 4px 10px; font-size: 11px; border-radius: 6px; }
     .row-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
     .list-item {
       background: var(--card-2); border: 1px solid var(--border); border-radius: 10px; padding: 11px; margin-bottom: 8px;
@@ -468,7 +469,10 @@
     <div class="card">
       <div class="acc-header" onclick="toggleSection('bodyCmdLog', 'indCmdLog')">
         <h3>سجل الأوامر والنتائج الفورية</h3>
-        <span id="indCmdLog" class="acc-toggle">فتح القائمة</span>
+        <div style="display:flex; gap:6px; align-items:center;">
+          <button type="button" class="danger btn-sm" onclick="event.stopPropagation(); clearAllCommands();">مسح السجل</button>
+          <span id="indCmdLog" class="acc-toggle">فتح القائمة</span>
+        </div>
       </div>
       <div id="bodyCmdLog" class="acc-body hidden">
         <div id="clientCommandsList"></div>
@@ -644,6 +648,32 @@
       createdAt: new Date().toISOString()
     });
     toast("تم إرسال الأمر: " + typeLabel);
+  }
+
+  async function deleteSingleCommand(cmdId) {
+    if (!cmdId || !db) return;
+    try {
+      await db.collection("commands").doc(cmdId).delete();
+      toast("تم حذف العملية");
+    } catch (e) {
+      toast("تعذر حذف العملية: " + e.message);
+    }
+  }
+
+  async function clearAllCommands() {
+    if (!activeOwnerNet || !db) return;
+    const myCmds = store.commands.filter(c => c.networkName === activeOwnerNet);
+    if (!myCmds.length) return toast("السجل فارغ بالفعل");
+    try {
+      const batch = db.batch();
+      myCmds.forEach(c => {
+        batch.delete(db.collection("commands").doc(c.id));
+      });
+      await batch.commit();
+      toast("تم مسح سجل الأوامر بالكامل");
+    } catch (e) {
+      toast("تعذر مسح السجل: " + e.message);
+    }
   }
 
   async function addManualPiece() {
@@ -894,7 +924,10 @@
         <div class="list-item">
           <div class="meta">
             <b>${esc(c.typeLabel || c.type)}</b>
-            <span class="status st-${esc(c.status || "pending")}">${esc(c.status)}</span>
+            <div style="display:flex; gap:6px; align-items:center;">
+              <span class="status st-${esc(c.status || "pending")}">${esc(c.status)}</span>
+              <button type="button" class="danger btn-sm" onclick="deleteSingleCommand('${esc(c.id)}')">حذف</button>
+            </div>
           </div>
           ${c.result ? `<div class="note" style="color:#e2e8f0;">${esc(c.result)}</div>` : ""}
         </div>`).join("")
