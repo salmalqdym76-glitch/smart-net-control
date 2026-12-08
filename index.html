@@ -141,6 +141,7 @@
       <small id="connStatus">جاري الاتصال بقاعدة البيانات...</small>
     </div>
     <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
+      <span id="autoSyncBadge" class="badge">تحديث تلقائي: كل 8ث</span>
       <button class="secondary" onclick="refreshPortalData()">تحديث</button>
       <span id="unreadBadge" class="alert-pill hidden">تنبيهات: <b id="unreadCount">0</b></span>
       <span id="sessionBadge" class="badge">غير مسجل</span>
@@ -493,6 +494,9 @@
     appId: "1:798382987918:web:6223e452bc242ab38547df"
   };
 
+  // فترة التحديث التلقائي للأكتف والنمبرج والمعالج أثناء فتح الصفحة (بالمللي ثانية)
+  const AUTO_TELEMETRY_MS = 8000;
+
   let db = null;
   let isReady = false;
   let activeOwnerNet = null;
@@ -500,6 +504,9 @@
   let soundEnabled = localStorage.getItem("snc_sound_enabled") === "1";
   let voucherBgDataUrl = "";
   let generatedVouchersList = [];
+  let autoTelemetryTimer = null;
+  let isAutoSyncing = false;
+  let lastAutoDispatchAt = 0;
 
   function toast(msg) {
     const el = document.getElementById("toast");
@@ -557,6 +564,7 @@
         store.piecesDocs = m;
         renderOwner();
       });
+      startAutoTelemetryLoop();
     } catch (e) {
       document.getElementById("connStatus").textContent = "تعذر الاتصال: " + e.message;
     }
@@ -589,6 +597,7 @@
     document.getElementById("logoutBtn").classList.remove("hidden");
     document.getElementById("sessionBadge").textContent = "شبكة: " + activeOwnerNet;
     renderOwner();
+    triggerLiveTelemetryNow(true);
   }
 
   function logout() {
@@ -627,15 +636,17 @@
     if (fixBtn) fixBtn.classList.toggle("hidden", !hasPerm(client, "canLinkGuidance"));
   }
 
-  async function sendCmd(type, typeLabel, payload = {}) {
+  async function sendCmd(type, typeLabel, payload = {}, opts = {}) {
     const client = getActiveClient();
     if (!client || !db) return;
-    const id = "cmd_" + Date.now();
+    const silent = Boolean(opts.silent);
+    const id = "cmd_" + Date.now() + "_" + Math.random().toString(36).slice(2, 6);
     await db.collection("commands").doc(id).set({
       id,
       networkName: activeOwnerNet,
       type,
       typeLabel,
+      autoSync: Boolean(opts.autoSync),
       networkContext: {
         networkName: client.networkName,
         cloudUrl: client.cloudUrl || "",
@@ -647,8 +658,65 @@
       result: "",
       createdAt: new Date().toISOString()
     });
-    toast("تم إرسال الأمر: " + typeLabel);
+    if (!silent) toast("تم إرسال الأمر: " + typeLabel);
   }
+
+  function hasActiveAutoCmd(types) {
+    if (!activeOwnerNet) return false;
+    return store.commands.some(c =>
+      c.networkName === activeOwnerNet &&
+      types.includes(c.type) &&
+      (c.status === "pending" || c.status === "processing")
+    );
+  }
+
+  async function triggerLiveTelemetryNow(force = false) {
+    if (!activeOwnerNet || !isReady || !db || document.hidden || isAutoSyncing) return;
+    const client = getActiveClient();
+    if (!client || client.active === false || calcRemainingDays(client) <= 0) return;
+
+    const now = Date.now();
+    if (!force && now - lastAutoDispatchAt < AUTO_TELEMETRY_MS - 1000) return;
+
+    isAutoSyncing = true;
+    try {
+      const canActiveOrNeighbor = hasPerm(client, "canMonitorActive") || hasPerm(client, "canAccessPieces");
+      const canCpu = hasPerm(client, "canAutoAlerts") || hasPerm(client, "canMonitorActive");
+
+      if (canActiveOrNeighbor && !hasActiveAutoCmd(["fetch_active_and_neighbor", "fetch_numberg_pieces"])) {
+        await sendCmd("fetch_active_and_neighbor", "تحديث تلقائي للأكتف والنمبرج", { auto: true }, { silent: true, autoSync: true });
+      }
+      if (canCpu && !hasActiveAutoCmd(["check_cpu_now"])) {
+        await sendCmd("check_cpu_now", "تحديث تلقائي لحمل المعالج", { auto: true }, { silent: true, autoSync: true });
+      }
+      lastAutoDispatchAt = Date.now();
+    } catch (e) {
+      console.warn("Auto telemetry skipped:", e);
+    } finally {
+      isAutoSyncing = false;
+    }
+  }
+
+  function startAutoTelemetryLoop() {
+    if (autoTelemetryTimer) {
+      clearInterval(autoTelemetryTimer);
+      autoTelemetryTimer = null;
+    }
+    const badge = document.getElementById("autoSyncBadge");
+    if (badge) badge.textContent = `تحديث تلقائي: كل ${Math.round(AUTO_TELEMETRY_MS / 1000)}ث`;
+
+    autoTelemetryTimer = setInterval(() => {
+      if (!document.hidden && activeOwnerNet) {
+        triggerLiveTelemetryNow(false);
+      }
+    }, AUTO_TELEMETRY_MS);
+  }
+
+  document.addEventListener("visibilitychange", () => {
+    if (!document.hidden && activeOwnerNet && isReady) {
+      triggerLiveTelemetryNow(true);
+    }
+  });
 
   async function deleteSingleCommand(cmdId) {
     if (!cmdId || !db) return;
@@ -862,7 +930,27 @@
 
   async function refreshPortalData() {
     if (!db) return initDb();
+    if (activeOwnerNet) {
+      await triggerLiveTelemetryNow(true);
+    }
     toast("تم تحديث البيانات");
+  }
+
+  function extractCpuFromClientOrCommands(client) {
+    if (client && client.lastCpuLoad !== undefined && client.lastCpuLoad !== null && client.lastCpuLoad !== "") {
+      return String(client.lastCpuLoad).replace(/%+$/, "") + "%";
+    }
+    const cpuCmd = store.commands.find(c =>
+      c.networkName === activeOwnerNet &&
+      c.type === "check_cpu_now" &&
+      c.status === "done" &&
+      c.result
+    );
+    if (cpuCmd && cpuCmd.result) {
+      const m = String(cpuCmd.result).match(/(\d+(?:\.\d+)?)\s*%/);
+      if (m) return m[1] + "%";
+    }
+    return "--%";
   }
 
   function renderOwner() {
@@ -873,9 +961,7 @@
     applyPermissionsUI(client);
     document.getElementById("clientNetName").textContent = activeOwnerNet;
     document.getElementById("clientDaysLeft").textContent = calcRemainingDays(client);
-    if (client.lastCpuLoad !== undefined) {
-      document.getElementById("liveCpuText").textContent = client.lastCpuLoad + "%";
-    }
+    document.getElementById("liveCpuText").textContent = extractCpuFromClientOrCommands(client);
 
     // Alerts
     const netAlerts = store.alerts.filter(a => a.networkName === activeOwnerNet);
@@ -918,7 +1004,7 @@
       : `<p class="note">لا توجد قطع مسجلة بعد. اضغط تحديث الأكتف والنمبرج أو أضف قطعة يدوياً.</p>`;
 
     // Commands history
-    const myCmds = store.commands.filter(c => c.networkName === activeOwnerNet);
+    const myCmds = store.commands.filter(c => c.networkName === activeOwnerNet && !c.autoSync);
     document.getElementById("clientCommandsList").innerHTML = myCmds.length
       ? myCmds.slice(0, 20).map(c => `
         <div class="list-item">
