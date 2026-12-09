@@ -20,7 +20,7 @@
     }
     * { box-sizing: border-box; font-family: system-ui, -apple-system, "Segoe UI", Tahoma, sans-serif; }
     body { margin: 0; background: var(--bg); color: var(--text); padding: 14px; line-height: 1.5; }
-    .container { max-width: 1020px; margin: 0 auto; }
+    .container { max-width: 1040px; margin: 0 auto; }
     .topbar {
       display: flex; flex-wrap: wrap; gap: 10px; justify-content: space-between; align-items: center;
       background: var(--card); border: 1px solid var(--border); padding: 14px; border-radius: 12px; margin-bottom: 14px;
@@ -47,7 +47,6 @@
       background: var(--card-2); color: var(--text); font-size: 14px;
     }
     input[type="color"] { height: 40px; padding: 3px; cursor: pointer; }
-    textarea { min-height: 76px; resize: vertical; }
     button {
       padding: 9px 14px; border: 0; border-radius: 8px; cursor: pointer; font-weight: 700; font-size: 13px;
       background: var(--primary); color: #fff;
@@ -62,15 +61,15 @@
     .list-item {
       background: var(--card-2); border: 1px solid var(--border); border-radius: 10px; padding: 11px; margin-bottom: 8px;
     }
+    .disc-item {
+      background: rgba(220,38,38,.12); border: 1px solid rgba(239,68,68,.5); border-radius: 10px; padding: 11px; margin-bottom: 8px;
+    }
     .notif-item {
       background: rgba(37,99,235,.09); border: 1px solid rgba(59,130,246,.35); border-radius: 10px;
       padding: 10px; margin-bottom: 8px;
     }
     .notif-item.unread { border-color: #f59e0b; background: rgba(217,119,6,.14); }
     .notif-item.cpu-high { border-color: #ef4444; background: rgba(220,38,38,.16); }
-    .report-box {
-      background: rgba(22,163,74,.1); border: 1px solid rgba(34,197,94,.4); border-radius: 10px; padding: 11px; margin-bottom: 8px;
-    }
     .meta { display: flex; flex-wrap: wrap; gap: 8px; justify-content: space-between; align-items: center; font-size: 12px; color: var(--muted); }
     .status { padding: 3px 9px; border-radius: 6px; font-weight: 700; font-size: 11px; }
     .st-pending { background: rgba(217,119,6,.2); color: #fcd34d; }
@@ -93,7 +92,14 @@
     .stat-box b { display: block; font-size: 18px; color: #93c5fd; }
     .stat-box span { font-size: 11px; color: var(--muted); }
 
-    /* طباعة الكروت */
+    .instant-card-box {
+      background: var(--card-2); border: 1px solid #3b82f6; border-radius: 10px; padding: 12px; margin-top: 12px;
+    }
+    .instant-code {
+      font-size: 20px; font-weight: 900; letter-spacing: 1.5px; color: #93c5fd;
+      direction: ltr; text-align: center; margin: 8px 0;
+    }
+
     .voucher-sheet {
       display: grid; gap: 8px; background: #fff; color: #000; padding: 12px; border-radius: 10px; margin-top: 12px;
     }
@@ -109,9 +115,9 @@
     .voucher-meta { display: flex; justify-content: space-between; font-size: 11px; font-weight: 700; margin-top: 4px; }
 
     .push-banner {
-      position: fixed; top: 12px; left: 12px; right: 12px; max-width: 520px; margin: 0 auto;
-      background: #0b1220; border: 1px solid #f59e0b; color: #fff; padding: 12px 14px;
-      border-radius: 12px; z-index: 1000; display: none; box-shadow: 0 10px 25px rgba(0,0,0,.45);
+      position: fixed; top: 12px; left: 12px; right: 12px; max-width: 560px; margin: 0 auto;
+      background: #0b1220; border: 2px solid #ef4444; color: #fff; padding: 12px 14px;
+      border-radius: 12px; z-index: 1000; display: none; box-shadow: 0 10px 25px rgba(0,0,0,.55);
     }
     .toast {
       position: fixed; bottom: 16px; left: 16px; right: 16px; max-width: 420px; margin: 0 auto;
@@ -128,7 +134,7 @@
 <body>
 <div id="pushBanner" class="push-banner" onclick="this.style.display='none'">
   <div class="meta">
-    <b id="pushBannerTitle" style="color:#fcd34d;font-size:13px;">إشعار جديد للشبكة</b>
+    <b id="pushBannerTitle" style="color:#fca5a5;font-size:13px;">تنبيه فصل قطعة</b>
     <span style="font-size:11px;">اضغط للإغلاق</span>
   </div>
   <div id="pushBannerBody" style="margin-top:4px;font-size:13px;"></div>
@@ -138,48 +144,91 @@
   <div class="topbar">
     <div class="brand">
       <h1>بوابة إدارة ومراقبة الشبكات</h1>
-      <small id="connStatus">جاري الاتصال بقاعدة البيانات...</small>
+      <small id="connStatus">وضع Termux + Vercel (بدون Firestore)</small>
     </div>
     <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
-      <span id="autoSyncBadge" class="badge">تحديث تلقائي: كل 8ث</span>
-      <button class="secondary" onclick="refreshPortalData()">تحديث</button>
+      
+      <button class="warn" onclick="syncAllNow()">تحديث الجميع الآن</button>
       <span id="unreadBadge" class="alert-pill hidden">تنبيهات: <b id="unreadCount">0</b></span>
       <span id="sessionBadge" class="badge">غير مسجل</span>
-      <button id="logoutBtn" class="secondary hidden" onclick="logout()">خروج</button>
+      <button id="logoutBtn" class="secondary hidden" onclick="handleTopLogout()">خروج</button>
     </div>
   </div>
 
-  <!-- صفحة الدخول (بدون إظهار أسماء الشبكات) -->
   <div id="loginView" class="card">
     <h2 style="margin-bottom:10px;">دخول صاحب الشبكة</h2>
     <div class="grid">
       <div>
-        <label>اسم الشبكة</label>
-        <input type="text" id="loginNetworkInput" autocomplete="off" placeholder="اكتب اسم الشبكة كما هو مسجل في الإدارة" />
+        <label>اسم مستخدم صاحب الشبكة أو اسم الشبكة</label>
+        <input type="text" id="loginNetworkInput" autocomplete="off" placeholder="اسم المستخدم أو اسم الشبكة" />
       </div>
       <div>
         <label>كلمة المرور / الرمز السري (PIN)</label>
-        <input type="password" id="loginPin" placeholder="أدخل رمز الشبكة" />
+        <input type="password" id="loginPin" placeholder="أدخل كلمة المرور أو PIN" />
       </div>
     </div>
     <div class="row-actions">
       <button onclick="loginOwner()">دخول</button>
     </div>
+    <div style="margin-top:14px; padding-top:12px; border-top:1px solid var(--border);">
+      <div class="meta" style="margin-bottom:8px;">
+        <b>إدارة الشبكات (وضع أدمن محلي / Termux بدون Firestore)</b>
+        <span class="note">مزامنة فورية لحظية</span>
+      </div>
+      <div class="grid">
+        <div><label>رابط سيرفر Termux</label><input type="text" id="bridgeUrlInput" placeholder="http://127.0.0.1:8787" /></div>
+        <div><label>اسم شبكة جديدة</label><input type="text" id="newNetNameInput" placeholder="مثال: شبكة سنا" /></div>
+        <div><label>رمز الدخول (PIN)</label><input type="text" id="newNetPinInput" placeholder="1234" /></div>
+        <div><label>مدة الاشتراك (أيام)</label><input type="number" id="newNetDaysInput" value="30" /></div>
+      </div>
+      <div class="row-actions">
+        <button type="button" class="secondary" onclick="saveBridgeUrlFromInput()">حفظ رابط Termux والاتصال الفوري</button>
+        <button type="button" class="success" onclick="addLocalNetworkClient()">إضافة / تحديث الشبكة</button>
+      </div>
+    </div>
   </div>
 
-  <!-- لوحة صاحب الشبكة -->
+  <div id="networkPickerView" class="card hidden">
+    <div class="meta" style="margin-bottom:10px;">
+      <div>
+        <h2 style="margin:0;">اختر الشبكة للدخول</h2>
+        <div class="note">المستخدم: <b id="pickerOwnerName">-</b> | عدد الشبكات: <b id="pickerNetsCount">0</b></div>
+      </div>
+      <button class="secondary btn-sm" onclick="logout()">تسجيل خروج</button>
+    </div>
+    <div id="pickerNetworksList" class="grid" style="margin-top:10px;"></div>
+  </div>
+
   <div id="ownerView" class="hidden">
     <div class="card">
       <div class="meta">
         <h2 style="margin:0;">الشبكة: <span id="clientNetName"></span></h2>
-        <span>المتبقي: <b id="clientDaysLeft">0</b> يوم | المعالج: <b id="liveCpuText">--%</b></span>
+        <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
+          <span>المتبقي: <b id="clientDaysLeft">0</b> يوم</span>
+          <button id="backToPickerBtn" type="button" class="secondary btn-sm hidden" onclick="openNetworkPicker()">رجوع إلى الشبكات</button>
+        </div>
+      </div>
+      <div class="stat-row" style="margin-top:12px; margin-bottom:0;">
+        <div class="stat-box"><b id="liveCpuText">--%</b><span>المعالج (CPU)</span></div>
+        <div class="stat-box"><b id="summaryActiveCount">0</b><span>الأكتف (Active)</span></div>
+        <div class="stat-box"><b id="summaryPiecesStatus">0/0 متصل</b><span>حالة القطع</span></div>
       </div>
     </div>
 
-    <!-- الإشعارات التلقائية + تنبيه المعالج فوق 50% -->
+    <!-- سجل أوقات فصل القطع المخصص -->
+    <div id="disconnectedLogCard" class="card">
+      <div class="acc-header" onclick="toggleSection('bodyDisconnectedLog', 'indDisconnectedLog')">
+        <h3>سجل أوقات فصل القطع (القطع المفصولة ووقت الفصل)</h3>
+        <span id="indDisconnectedLog" class="acc-toggle">إغلاق القائمة</span>
+      </div>
+      <div id="bodyDisconnectedLog" class="acc-body">
+        <div id="disconnectedPiecesBox"></div>
+      </div>
+    </div>
+
     <div id="sec_canAutoAlerts" class="card">
       <div class="acc-header" onclick="toggleSection('bodyAlerts', 'indAlerts')">
-        <h3>الإشعارات التلقائية وتنبيهات المعالج (&gt; 50%)</h3>
+        <h3>الإشعارات التلقائية وتنبيهات القطع والمعالج</h3>
         <span id="indAlerts" class="acc-toggle">فتح القائمة</span>
       </div>
       <div id="bodyAlerts" class="acc-body hidden">
@@ -192,13 +241,12 @@
       </div>
     </div>
 
-    <!-- 1. مراقبة الشبكة (الأكتف + النمبرج) -->
     <div id="sec_canMonitorActive" class="card">
       <div class="acc-header" onclick="toggleSection('bodyActive', 'indActive')">
-        <h3>1. مراقبة الشبكة (الأكتف + قطع النمبرج)</h3>
-        <span id="indActive" class="acc-toggle">فتح القائمة</span>
+        <h3>1. مراقبة الشبكة (الأكتف + قطع النمبرج وأوقات التشغيل + مشاهدة القطع)</h3>
+        <span id="indActive" class="acc-toggle">إغلاق القائمة</span>
       </div>
-      <div id="bodyActive" class="acc-body hidden">
+      <div id="bodyActive" class="acc-body">
         <div class="stat-row">
           <div class="stat-box"><b id="statActiveCount">0</b><span>المتصلون النشطون (Active)</span></div>
           <div class="stat-box"><b id="statPiecesCount">0</b><span>قطع النمبرج المكتشفة</span></div>
@@ -207,18 +255,25 @@
         <div class="row-actions">
           <button onclick="sendCmd('fetch_active_and_neighbor', 'تحديث الأكتف وقطع النمبرج')">تحديث الأكتف والنمبرج</button>
           <button class="secondary" onclick="sendCmd('fetch_numberg_pieces', 'جلب قطع النمبرج')">جلب قطع النمبرج فقط</button>
+          <button class="success" onclick="viewLivePiecesStatus()">مشاهدة القطع</button>
         </div>
+        <div id="livePiecesViewerBox" style="margin-top:10px;"></div>
         <div id="activeUsersBox" style="margin-top:10px;"></div>
       </div>
     </div>
 
-    <!-- 2. سجل الدخول على الميكروتيك -->
     <div id="sec_canMikrotikLogin" class="card">
       <div class="acc-header" onclick="toggleSection('bodyLoginLog', 'indLoginLog')">
         <h3>2. سجل الدخول على الميكروتيك</h3>
         <span id="indLoginLog" class="acc-toggle">فتح القائمة</span>
       </div>
       <div id="bodyLoginLog" class="acc-body hidden">
+        <div class="stat-row" style="margin-top:0;">
+          <div class="stat-box">
+            <b id="mikrotikAccess5MinCount">0</b>
+            <span>مرات فتح/فحص الميكروتيك خلال آخر 5 دقائق</span>
+          </div>
+        </div>
         <div class="row-actions" style="margin-top:0;">
           <button onclick="sendCmd('fetch_mikrotik_logins', 'سحب سجل الدخول على الميكروتيك')">سحب سجل الدخول من الميكروتيك</button>
         </div>
@@ -226,7 +281,6 @@
       </div>
     </div>
 
-    <!-- 3. فحص مشاكل الشبكة وحلها دون توقف الخدمة -->
     <div id="sec_canAutoHeal" class="card">
       <div class="acc-header" onclick="toggleSection('bodyHeal', 'indHeal')">
         <h3>3. فحص مشاكل الشبكة وحلها دون توقف الشبكة</h3>
@@ -241,7 +295,6 @@
       </div>
     </div>
 
-    <!-- 4. الدخول على قطع الشبكة بعد ضبط المنفذ ومراقبة التشغيل والفصل -->
     <div id="sec_canAccessPieces" class="card">
       <div class="acc-header" onclick="toggleSection('bodyPieces', 'indPieces')">
         <h3>4. الدخول على قطع الشبكة ومراقبة التشغيل والفصل</h3>
@@ -269,9 +322,9 @@
         <div class="row-actions">
           <button class="success" onclick="accessAndInspectPiece()">ضبط منفذ الدخول وفحص القطعة</button>
           <button class="secondary" onclick="sendCmd('monitor_pieces_uptime', 'مراقبة تشغيل وفصل جميع القطع')">فحص تشغيل/فصل كل القطع</button>
+          <button class="secondary" onclick="viewLivePiecesStatus()">مشاهدة القطع</button>
         </div>
 
-        <!-- إضافة قطعة يدوياً -->
         <div style="margin-top:14px; padding-top:12px; border-top:1px solid var(--border);">
           <h4 style="margin:0 0 8px; font-size:13px;">إضافة قطعة جديدة للقائمة</h4>
           <div class="grid">
@@ -288,7 +341,6 @@
       </div>
     </div>
 
-    <!-- 5. فحص مشاكل الربط بين المرسل والمستلم + توجيهات المسافة/التوجيه وحل البرمجة -->
     <div id="sec_canMonitorLinks" class="card">
       <div class="acc-header" onclick="toggleSection('bodyLinkDiag', 'indLinkDiag')">
         <h3>5. فحص ربط المرسل والمستلم (توجيه / مسافة / برمجة)</h3>
@@ -297,22 +349,10 @@
       <div id="bodyLinkDiag" class="acc-body hidden">
         <p class="note">يقارن إشارة المرسل والمستلم (Signal, CCQ, Chain0/1, Distance, Channel Width) ويحدد هل الخلل يحتاج توجيه صحن/مسافة أم يعالج البرمجة تلقائياً.</p>
         <div class="grid">
-          <div>
-            <label>IP القطعة المرسلة (AP)</label>
-            <input type="text" id="diagApIp" placeholder="مثال: 192.168.1.20" />
-          </div>
-          <div>
-            <label>IP القطعة المستلمة (Station)</label>
-            <input type="text" id="diagStaIp" placeholder="مثال: 192.168.1.21" />
-          </div>
-          <div>
-            <label>اسم المستخدم للقطعتين</label>
-            <input type="text" id="diagUser" placeholder="ubnt" />
-          </div>
-          <div>
-            <label>كلمة المرور للقطعتين</label>
-            <input type="password" id="diagPass" placeholder="••••••" />
-          </div>
+          <div><label>IP القطعة المرسلة (AP)</label><input type="text" id="diagApIp" placeholder="مثال: 192.168.1.20" /></div>
+          <div><label>IP القطعة المستلمة (Station)</label><input type="text" id="diagStaIp" placeholder="مثال: 192.168.1.21" /></div>
+          <div><label>اسم المستخدم للقطعتين</label><input type="text" id="diagUser" placeholder="ubnt" /></div>
+          <div><label>كلمة المرور للقطعتين</label><input type="password" id="diagPass" placeholder="••••••" /></div>
         </div>
         <div class="row-actions">
           <button onclick="runLinkDiagnosis(false)">فحص الربط وإعطاء التوجيهات</button>
@@ -322,7 +362,6 @@
       </div>
     </div>
 
-    <!-- 6. برمجة قطعة جديدة (مرسلة أو مستلمة) -->
     <div id="sec_canProvisionPiece" class="card">
       <div class="acc-header" onclick="toggleSection('bodyProvision', 'indProvision')">
         <h3>6. برمجة قطعة جديدة (مرسلة AP أو مستلمة Station)</h3>
@@ -337,50 +376,21 @@
               <option value="ap">قطعة مرسلة (Access Point - بث رئيسي)</option>
             </select>
           </div>
-          <div>
-            <label>IP القطعة الجديدة المراد برمجتها</label>
-            <input type="text" id="provTargetIp" placeholder="مثال: 192.168.1.20" />
-          </div>
-          <div>
-            <label>اسم مستخدم القطعة الجديدة</label>
-            <input type="text" id="provTargetUser" value="ubnt" />
-          </div>
-          <div>
-            <label>كلمة مرور القطعة الجديدة</label>
-            <input type="password" id="provTargetPass" value="ubnt" />
-          </div>
+          <div><label>IP القطعة الجديدة المراد برمجتها</label><input type="text" id="provTargetIp" placeholder="مثال: 192.168.1.20" /></div>
+          <div><label>اسم مستخدم القطعة الجديدة</label><input type="text" id="provTargetUser" value="ubnt" /></div>
+          <div><label>كلمة مرور القطعة الجديدة</label><input type="password" id="provTargetPass" value="ubnt" /></div>
         </div>
 
-        <!-- إعدادات المستلم: تحديد IP الجهاز المرسل ليقرأ الاسم والتردد ويضبطه -->
         <div id="provStationBox" class="grid" style="margin-top:10px;">
-          <div>
-            <label>IP الجهاز المرسل (AP) لقراءة الاسم والتردد تلقائياً</label>
-            <input type="text" id="provSenderIp" placeholder="مثال: 192.168.1.10" />
-          </div>
-          <div>
-            <label>مستخدم المرسل (لقراءة SSID والتردد)</label>
-            <input type="text" id="provSenderUser" placeholder="ubnt" />
-          </div>
-          <div>
-            <label>كلمة مرور المرسل</label>
-            <input type="password" id="provSenderPass" placeholder="••••••" />
-          </div>
-          <div>
-            <label>IP الجديد للقطعة المستلمة بعد البرمجة</label>
-            <input type="text" id="provNewStaticIp" placeholder="مثال: 192.168.1.35" />
-          </div>
+          <div><label>IP الجهاز المرسل (AP) لقراءة الاسم والتردد تلقائياً</label><input type="text" id="provSenderIp" placeholder="مثال: 192.168.1.10" /></div>
+          <div><label>مستخدم المرسل (لقراءة SSID والتردد)</label><input type="text" id="provSenderUser" placeholder="ubnt" /></div>
+          <div><label>كلمة مرور المرسل</label><input type="password" id="provSenderPass" placeholder="••••••" /></div>
+          <div><label>IP الجديد للقطعة المستلمة بعد البرمجة</label><input type="text" id="provNewStaticIp" placeholder="مثال: 192.168.1.35" /></div>
         </div>
 
-        <!-- إعدادات المرسل -->
         <div id="provApBox" class="grid hidden" style="margin-top:10px;">
-          <div>
-            <label>اسم الشبكة (SSID) للمرسل</label>
-            <input type="text" id="provApSsid" placeholder="مثال: Link-Sector-1" />
-          </div>
-          <div>
-            <label>التردد (Frequency MHz)</label>
-            <input type="number" id="provApFreq" placeholder="مثال: 5500" value="5500" />
-          </div>
+          <div><label>اسم الشبكة (SSID) للمرسل</label><input type="text" id="provApSsid" placeholder="مثال: Link-Sector-1" /></div>
+          <div><label>التردد (Frequency MHz)</label><input type="number" id="provApFreq" placeholder="مثال: 5500" value="5500" /></div>
           <div>
             <label>عرض القناة (Channel Width)</label>
             <select id="provApWidth">
@@ -389,10 +399,7 @@
               <option value="10">10 MHz</option>
             </select>
           </div>
-          <div>
-            <label>كلمة مرور الربط (WPA2)</label>
-            <input type="text" id="provApWpa" placeholder="كلمة مرور الربط" />
-          </div>
+          <div><label>كلمة مرور الربط (WPA2)</label><input type="text" id="provApWpa" placeholder="كلمة مرور الربط" /></div>
         </div>
 
         <div class="row-actions">
@@ -401,24 +408,55 @@
       </div>
     </div>
 
-    <!-- 7. تصميم وطباعة كروت هوتسبوت -->
     <div id="sec_canPrintVouchers" class="card">
       <div class="acc-header" onclick="toggleSection('bodyVouchers', 'indVouchers')">
-        <h3>7. تصميم وطباعة كروت هوتسبوت (PDF / Mikrotik .rsc)</h3>
+        <h3>7. تصميم وطباعة كروت هوتسبوت وإنتاج كرت الأيام والميقا</h3>
         <span id="indVouchers" class="acc-toggle">فتح القائمة</span>
       </div>
       <div id="bodyVouchers" class="acc-body hidden">
-        <div class="grid">
-          <div>
-            <label>صورة خلفية الكرت (من الجهاز)</label>
-            <input type="file" id="vCardImageFile" accept="image/*" onchange="onVoucherImageUpload(event)" />
+        <div class="list-item" style="margin-top:0;">
+          <div class="meta">
+            <div>
+              <span>الباقة المحددة: <b id="selectedPkgTitle">باقة مخصصة</b></span> |
+              <span>عدد الكروت: <b id="selectedPkgCardsCount">20</b></span>
+            </div>
+            <div style="display:flex; gap:6px; flex-wrap:wrap; align-items:center;">
+              <select id="networkPackageSelect" style="width:auto; min-width:170px;" onchange="onNetworkPackageChange()"></select>
+              <button class="success" onclick="directPrintVouchers()">طباعة مباشرة</button>
+            </div>
           </div>
-          <div>
-            <label>عدد الكروت الإجمالي المطلوب</label>
-            <input type="number" id="vTotalCount" value="20" min="1" max="500" />
+        </div>
+
+        <div class="instant-card-box">
+          <h4 style="margin:0 0 8px; font-size:13px;">إنتاج كرت فوري (الأيام والميقا)</h4>
+          <div class="grid">
+            <div><label>الأيام (الصلاحية)</label><input type="text" id="instDaysInput" value="3 أيام" /></div>
+            <div><label>الميقا (حجم البيانات)</label><input type="text" id="instMegaInput" value="1024MB" /></div>
+            <div><label>بادئة الكرت (اختياري)</label><input type="text" id="instPrefixInput" value="SN-" /></div>
+            <div><label>طول الرقم</label><input type="number" id="instDigitsInput" value="7" min="4" max="14" /></div>
           </div>
+          <div class="row-actions">
+            <button class="warn" onclick="generateInstantDaysMegaCard()">إنتاج</button>
+          </div>
+          <div id="instantCardResult" class="hidden" style="margin-top:10px; padding-top:10px; border-top:1px solid var(--border);">
+            <div class="meta">
+              <span>الصلاحية: <b id="instOutDays">-</b></span>
+              <span>الميقا: <b id="instOutMega">-</b></span>
+            </div>
+            <div id="instOutCode" class="instant-code">-</div>
+            <div class="row-actions">
+              <button class="success" onclick="shareInstantWhatsapp()">مشاركة واتساب</button>
+              <button onclick="shareInstantGeneral()">مشاركة عامة (بلوتوث وغيرها)</button>
+              <button class="secondary" onclick="copyInstantCard()">نسخ البيانات</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="grid" style="margin-top:12px;">
+          <div><label>صورة خلفية الكرت (من الجهاز)</label><input type="file" id="vCardImageFile" accept="image/*" onchange="onVoucherImageUpload(event)" /></div>
+          <div><label>عدد الكروت الإجمالي المطلوب</label><input type="number" id="vTotalCount" value="20" min="1" max="500" oninput="syncSelectedPkgHeader()" /></div>
           <div>
-            <label>عدد الكروت في الصفحة (الأعمدة × الصفوف)</label>
+            <label>عدد الكروت في الصفحة</label>
             <select id="vPerPage">
               <option value="10">10 كروت في الصفحة (2 × 5)</option>
               <option value="15">15 كرت في الصفحة (3 × 5)</option>
@@ -427,34 +465,13 @@
               <option value="30">30 كرت في الصفحة (5 × 6)</option>
             </select>
           </div>
-          <div>
-            <label>عدد أرقام الكرت (بدون البادئة)</label>
-            <input type="number" id="vDigitsCount" value="7" min="4" max="14" />
-          </div>
-          <div>
-            <label>بادئة الكرت (Prefix)</label>
-            <input type="text" id="vPrefix" placeholder="مثال: ST-" value="ST-" />
-          </div>
-          <div>
-            <label>لون الخط</label>
-            <input type="color" id="vFontColor" value="#0f172a" />
-          </div>
-          <div>
-            <label>حجم البيانات (Data Limit)</label>
-            <input type="text" id="vDataSize" placeholder="مثال: 1GB أو 500MB أو مفتوح" value="1GB" />
-          </div>
-          <div>
-            <label>صلاحية الكرت (Validity)</label>
-            <input type="text" id="vValidity" placeholder="مثال: يوم واحد / أسبوع / شهر" value="3 أيام" />
-          </div>
-          <div>
-            <label>اسم البروفايل في الميكروتيك</label>
-            <input type="text" id="vProfileName" placeholder="مثال: 1GB-3Days" value="default" />
-          </div>
-          <div>
-            <label>السعر / عنوان يظهر على الكرت</label>
-            <input type="text" id="vPriceLabel" placeholder="مثال: 200 ريال" value="200 ريال" />
-          </div>
+          <div><label>عدد أرقام الكرت</label><input type="number" id="vDigitsCount" value="7" min="4" max="14" /></div>
+          <div><label>بادئة الكرت (Prefix)</label><input type="text" id="vPrefix" value="ST-" /></div>
+          <div><label>لون الخط</label><input type="color" id="vFontColor" value="#0f172a" /></div>
+          <div><label>حجم البيانات</label><input type="text" id="vDataSize" value="1GB" /></div>
+          <div><label>صلاحية الكرت</label><input type="text" id="vValidity" value="3 أيام" /></div>
+          <div><label>اسم البروفايل في الميكروتيك</label><input type="text" id="vProfileName" value="default" /></div>
+          <div><label>السعر / عنوان يظهر على الكرت</label><input type="text" id="vPriceLabel" value="200 ريال" /></div>
         </div>
         <div class="row-actions">
           <button class="success" onclick="generateVouchers()">توليد ومعاينة الكروت</button>
@@ -466,7 +483,6 @@
       </div>
     </div>
 
-    <!-- سجل الأوامر والنتائج -->
     <div class="card">
       <div class="acc-header" onclick="toggleSection('bodyCmdLog', 'indCmdLog')">
         <h3>سجل الأوامر والنتائج الفورية</h3>
@@ -485,39 +501,178 @@
 <div id="toast" class="toast"></div>
 
 <script>
-  const FIREBASE_CONFIG = {
-    apiKey: "AIzaSyCJIcBloRK3AksZqfeC3pc8Q1TAMGhMAD8",
-    authDomain: "smart-net-control.firebaseapp.com",
-    projectId: "smart-net-control",
-    storageBucket: "smart-net-control.firebasestorage.app",
-    messagingSenderId: "798382987918",
-    appId: "1:798382987918:web:6223e452bc242ab38547df"
-  };
+  const STORAGE_KEY = "termux_vercel_portal_state_v1";
+  const BRIDGE_URL_KEY = "termux_bridge_url_v1";
+  const AUTO_INTERVAL_MS = 15 * 60 * 1000;
 
-  // فترة التحديث التلقائي للأكتف والنمبرج والمعالج أثناء فتح الصفحة (بالمللي ثانية)
-  const AUTO_TELEMETRY_MS = 8000;
-
-  let db = null;
-  let isReady = false;
   let activeOwnerNet = null;
-  let store = { clients: [], commands: [], alerts: [], piecesDocs: {} };
-  let soundEnabled = localStorage.getItem("snc_sound_enabled") === "1";
+  let loggedInOwnerNetworks = [];
+  let loggedInOwnerLabel = "";
   let voucherBgDataUrl = "";
   let generatedVouchersList = [];
-  let autoTelemetryTimer = null;
-  let isAutoSyncing = false;
-  let lastAutoDispatchAt = 0;
+  let lastInstantCard = null;
+  let soundEnabled = localStorage.getItem("tvp_sound_enabled") === "1";
+  let autoTimer = null;
+
+  const defaultState = () => ({
+    updatedAt: new Date().toISOString(),
+    clients: [
+      {
+        networkName: "شبكة زاحق",
+        pin: "1234",
+        days: 30,
+        startDate: new Date().toISOString(),
+        active: true,
+        cpuLoad: "12%",
+        activeUsersCount: 0,
+        packages: [
+          { name: "باقة يومية", cardsCount: 20, perPage: 20, digitsCount: 7, prefix: "ZH-", fontColor: "#0f172a", dataSize: "1GB", validity: "يوم واحد", profile: "default", price: "200 ريال" }
+        ],
+        permissions: {
+          canAutoAlerts: true,
+          canMonitorActive: true,
+          canMikrotikLogin: true,
+          canAutoHeal: true,
+          canAccessPieces: true,
+          canMonitorLinks: true,
+          canProvisionPiece: true,
+          canPrintVouchers: true,
+          canLinkGuidance: true
+        }
+      }
+    ],
+    pieces: {},
+    commands: [],
+    alerts: []
+  });
+
+  function getBridgeUrl() {
+    const saved = (localStorage.getItem(BRIDGE_URL_KEY) || "").trim();
+    if (saved) return saved.replace(/\/+$/, "");
+    const paramUrl = new URLSearchParams(location.search).get("bridge");
+    if (paramUrl) {
+      const clean = paramUrl.trim().replace(/\/+$/, "");
+      localStorage.setItem(BRIDGE_URL_KEY, clean);
+      return clean;
+    }
+    return "http://127.0.0.1:8787";
+  }
+
+  function loadLocalState() {
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if (!raw) {
+        const init = defaultState();
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(init));
+        return init;
+      }
+      const parsed = JSON.parse(raw);
+      return {
+        updatedAt: parsed.updatedAt || new Date().toISOString(),
+        clients: Array.isArray(parsed.clients) ? parsed.clients : defaultState().clients,
+        pieces: parsed.pieces && typeof parsed.pieces === "object" ? parsed.pieces : {},
+        commands: Array.isArray(parsed.commands) ? parsed.commands : [],
+        alerts: Array.isArray(parsed.alerts) ? parsed.alerts : []
+      };
+    } catch (e) {
+      return defaultState();
+    }
+  }
+
+  let store = loadLocalState();
+
+  function saveLocalState(nextState) {
+    store = {
+      updatedAt: new Date().toISOString(),
+      clients: Array.isArray(nextState.clients) ? nextState.clients : store.clients,
+      pieces: nextState.pieces && typeof nextState.pieces === "object" ? nextState.pieces : store.pieces,
+      commands: Array.isArray(nextState.commands) ? nextState.commands : store.commands,
+      alerts: Array.isArray(nextState.alerts) ? nextState.alerts : store.alerts
+    };
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(store));
+    } catch (e) {}
+  }
+
+  async function pullFromTermux(showToast = false) {
+    const url = getBridgeUrl();
+    const statusEl = document.getElementById("connStatus");
+    try {
+      const controller = new AbortController();
+      const t = setTimeout(() => controller.abort(), 2500);
+      const res = await fetch(url + "/api/state", { signal: controller.signal, cache: "no-store" });
+      clearTimeout(t);
+      if (!res.ok) throw new Error("HTTP " + res.status);
+      const remote = await res.json();
+      saveLocalState(remote);
+      if (statusEl) statusEl.textContent = "متصل بـ Termux (" + url + ")";
+      renderOwner();
+      if (showToast) toast("تمت المزامنة من Termux");
+    } catch (e) {
+      if (statusEl) statusEl.textContent = "يعمل على Vercel + التخزين المحلي (Termux غير متصل)";
+      renderOwner();
+      if (showToast) toast("يعمل بالبيانات المحلية (تأكد من تشغيل سيرفر Termux)");
+    }
+  }
+
+  async function pushCommandToTermux(cmdEntry) {
+    saveLocalState({ ...store, commands: [cmdEntry, ...store.commands].slice(0, 100) });
+    renderOwner();
+    const url = getBridgeUrl();
+    try {
+      const controller = new AbortController();
+      const t = setTimeout(() => controller.abort(), 2500);
+      await fetch(url + "/api/command", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(cmdEntry),
+        signal: controller.signal
+      });
+      clearTimeout(t);
+    } catch (e) {}
+  }
+
+  async function pushStateToTermux() {
+    saveLocalState(store);
+    const url = getBridgeUrl();
+    try {
+      const controller = new AbortController();
+      const t = setTimeout(() => controller.abort(), 2500);
+      await fetch(url + "/api/state", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(store),
+        signal: controller.signal
+      });
+      clearTimeout(t);
+    } catch (e) {}
+  }
 
   function toast(msg) {
     const el = document.getElementById("toast");
+    if (!el) return;
     el.textContent = msg;
     el.style.display = "block";
     clearTimeout(window._t);
-    window._t = setTimeout(() => { el.style.display = "none"; }, 3000);
+    window._t = setTimeout(() => { el.style.display = "none"; }, 3200);
   }
 
   function esc(s) {
     return String(s ?? "").replace(/[&<>"']/g, m => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[m]));
+  }
+
+  function formatTimeAr(isoOrMs) {
+    if (!isoOrMs) return "-";
+    const ms = typeof isoOrMs === "number" ? isoOrMs : new Date(isoOrMs).getTime();
+    if (Number.isNaN(ms) || ms <= 0) return "-";
+    return new Date(ms).toLocaleTimeString("ar-EG");
+  }
+
+  function formatDateTimeAr(isoOrMs) {
+    if (!isoOrMs) return "-";
+    const ms = typeof isoOrMs === "number" ? isoOrMs : new Date(isoOrMs).getTime();
+    if (Number.isNaN(ms) || ms <= 0) return "-";
+    return new Date(ms).toLocaleString("ar-EG");
   }
 
   function toggleSection(bodyId, indId) {
@@ -529,49 +684,11 @@
     if (i) i.textContent = h ? "إغلاق القائمة" : "فتح القائمة";
   }
 
-  function loadScript(src) {
-    return new Promise((res, rej) => {
-      if (document.querySelector(`script[src="${src}"]`)) return res();
-      const s = document.createElement("script");
-      s.src = src; s.onload = res; s.onerror = rej;
-      document.head.appendChild(s);
-    });
-  }
-
-  async function initDb() {
-    try {
-      await loadScript("https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js");
-      await loadScript("https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js");
-      if (!firebase.apps.length) firebase.initializeApp(FIREBASE_CONFIG);
-      db = firebase.firestore();
-      isReady = true;
-      document.getElementById("connStatus").textContent = "متصل بقاعدة البيانات لحظياً";
-      db.collection("clients").onSnapshot(snap => {
-        store.clients = snap.docs.map(d => ({ id: d.id, ...d.data() }));
-        renderOwner();
-      });
-      db.collection("commands").orderBy("createdAt", "desc").onSnapshot(snap => {
-        store.commands = snap.docs.map(d => ({ id: d.id, ...d.data() }));
-        renderOwner();
-      });
-      db.collection("alerts").orderBy("createdAt", "desc").onSnapshot(snap => {
-        store.alerts = snap.docs.map(d => ({ id: d.id, ...d.data() }));
-        renderOwner();
-      });
-      db.collection("pieces").onSnapshot(snap => {
-        const m = {};
-        snap.docs.forEach(d => m[d.id] = { id: d.id, ...d.data() });
-        store.piecesDocs = m;
-        renderOwner();
-      });
-      startAutoTelemetryLoop();
-    } catch (e) {
-      document.getElementById("connStatus").textContent = "تعذر الاتصال: " + e.message;
-    }
-  }
-
   function calcRemainingDays(c) {
     if (!c) return 0;
+    if (c.remainingDays !== undefined && c.remainingDays !== null && String(c.remainingDays).trim() !== "") {
+      return Math.max(0, Number(c.remainingDays) || 0);
+    }
     const total = Number(c.days ?? 30);
     if (!c.startDate) return Math.max(0, total);
     const ms = new Date(c.startDate).getTime();
@@ -580,196 +697,124 @@
   }
 
   function loginOwner() {
-    if (!isReady) return toast("انتظر الاتصال بقاعدة البيانات");
-    const netName = document.getElementById("loginNetworkInput").value.trim();
-    const pin = document.getElementById("loginPin").value.trim();
-    if (!netName || !pin) return toast("اكتب اسم الشبكة وكلمة المرور");
-    const client = store.clients.find(c => String(c.networkName || "").trim() === netName);
-    if (!client || String(client.pin) !== pin) return toast("بيانات الدخول غير صحيحة");
-    if (client.active === false) return toast("هذه الشبكة موقوفة من الإدارة");
-    if (calcRemainingDays(client) <= 0) return toast("انتهت مدة اشتراك الشبكة");
+    const identifier = document.getElementById("loginNetworkInput").value.trim();
+    const secret = document.getElementById("loginPin").value.trim();
+    if (!identifier || !secret) return toast("أدخل اسم المستخدم/الشبكة وكلمة المرور أو PIN");
 
-    activeOwnerNet = client.networkName;
+    const single = store.clients.find(c =>
+      String(c.networkName || "").trim() === identifier &&
+      String(c.pin || "") === secret
+    );
+    if (!single) return toast("بيانات الدخول غير صحيحة");
+    if (single.active === false) return toast("هذه الشبكة موقوفة");
+    if (calcRemainingDays(single) <= 0) return toast("انتهت مدة اشتراك الشبكة");
+
+    loggedInOwnerNetworks = [single.networkName];
+    loggedInOwnerLabel = single.networkName;
     document.getElementById("loginNetworkInput").value = "";
     document.getElementById("loginPin").value = "";
     document.getElementById("loginView").classList.add("hidden");
-    document.getElementById("ownerView").classList.remove("hidden");
     document.getElementById("logoutBtn").classList.remove("hidden");
+    enterSingleNetwork(single.networkName);
+  }
+
+  function enterSingleNetwork(netName) {
+    activeOwnerNet = netName;
+    document.getElementById("networkPickerView").classList.add("hidden");
+    document.getElementById("ownerView").classList.remove("hidden");
     document.getElementById("sessionBadge").textContent = "شبكة: " + activeOwnerNet;
+    applyPackagesFromClient(getActiveClient());
     renderOwner();
-    triggerLiveTelemetryNow(true);
+    pullFromTermux(false);
   }
 
   function logout() {
     activeOwnerNet = null;
+    loggedInOwnerNetworks = [];
+    loggedInOwnerLabel = "";
     document.getElementById("loginView").classList.remove("hidden");
+    document.getElementById("networkPickerView").classList.add("hidden");
     document.getElementById("ownerView").classList.add("hidden");
     document.getElementById("logoutBtn").classList.add("hidden");
     document.getElementById("sessionBadge").textContent = "غير مسجل";
+  }
+
+  function handleTopLogout() {
+    logout();
   }
 
   function getActiveClient() {
     return store.clients.find(c => c.networkName === activeOwnerNet) || null;
   }
 
-  function hasPerm(client, key) {
-    if (!client || !client.permissions) return true;
-    return client.permissions[key] !== false;
-  }
-
-  function applyPermissionsUI(client) {
-    const permSections = [
-      "canAutoAlerts",
-      "canMonitorActive",
-      "canMikrotikLogin",
-      "canAutoHeal",
-      "canAccessPieces",
-      "canMonitorLinks",
-      "canProvisionPiece",
-      "canPrintVouchers"
-    ];
-    permSections.forEach(k => {
-      const el = document.getElementById("sec_" + k);
-      if (el) el.classList.toggle("hidden", !hasPerm(client, k));
-    });
-    const fixBtn = document.getElementById("btnAutoFixLinkProg");
-    if (fixBtn) fixBtn.classList.toggle("hidden", !hasPerm(client, "canLinkGuidance"));
-  }
-
   async function sendCmd(type, typeLabel, payload = {}, opts = {}) {
-    const client = getActiveClient();
-    if (!client || !db) return;
-    const silent = Boolean(opts.silent);
-    const id = "cmd_" + Date.now() + "_" + Math.random().toString(36).slice(2, 6);
-    await db.collection("commands").doc(id).set({
-      id,
+    if (!activeOwnerNet) return;
+    const entry = {
+      id: "cmd_" + Date.now() + "_" + Math.random().toString(36).slice(2, 6),
       networkName: activeOwnerNet,
       type,
       typeLabel,
       autoSync: Boolean(opts.autoSync),
-      networkContext: {
-        networkName: client.networkName,
-        cloudUrl: client.cloudUrl || "",
-        cloudUser: client.cloudUser || "",
-        cloudPass: client.cloudPass || ""
-      },
       payload,
       status: "pending",
       result: "",
       createdAt: new Date().toISOString()
-    });
-    if (!silent) toast("تم إرسال الأمر: " + typeLabel);
+    };
+    await pushCommandToTermux(entry);
+    if (!opts.silent) toast("تم إرسال الأمر: " + typeLabel);
   }
 
-  function hasActiveAutoCmd(types) {
-    if (!activeOwnerNet) return false;
-    return store.commands.some(c =>
-      c.networkName === activeOwnerNet &&
-      types.includes(c.type) &&
-      (c.status === "pending" || c.status === "processing")
-    );
+  async function syncAllNow() {
+    if (!activeOwnerNet) return toast("سجل الدخول أولاً");
+    await pullFromTermux(true);
+    await sendCmd("fetch_active_and_neighbor", "تحديث الأكتف والقطع الآن", { liveView: true }, { silent: true });
   }
 
-  async function triggerLiveTelemetryNow(force = false) {
-    if (!activeOwnerNet || !isReady || !db || document.hidden || isAutoSyncing) return;
-    const client = getActiveClient();
-    if (!client || client.active === false || calcRemainingDays(client) <= 0) return;
-
-    const now = Date.now();
-    if (!force && now - lastAutoDispatchAt < AUTO_TELEMETRY_MS - 1000) return;
-
-    isAutoSyncing = true;
-    try {
-      const canActiveOrNeighbor = hasPerm(client, "canMonitorActive") || hasPerm(client, "canAccessPieces");
-      const canCpu = hasPerm(client, "canAutoAlerts") || hasPerm(client, "canMonitorActive");
-
-      if (canActiveOrNeighbor && !hasActiveAutoCmd(["fetch_active_and_neighbor", "fetch_numberg_pieces"])) {
-        await sendCmd("fetch_active_and_neighbor", "تحديث تلقائي للأكتف والنمبرج", { auto: true }, { silent: true, autoSync: true });
-      }
-      if (canCpu && !hasActiveAutoCmd(["check_cpu_now"])) {
-        await sendCmd("check_cpu_now", "تحديث تلقائي لحمل المعالج", { auto: true }, { silent: true, autoSync: true });
-      }
-      lastAutoDispatchAt = Date.now();
-    } catch (e) {
-      console.warn("Auto telemetry skipped:", e);
-    } finally {
-      isAutoSyncing = false;
-    }
+  function viewLivePiecesStatus() {
+    if (!activeOwnerNet) return;
+    sendCmd("monitor_pieces_uptime", "مشاهدة حالة جميع القطع الآن", { liveView: true }, { silent: true });
+    pullFromTermux(false);
+    toast("جاري تحديث حالة القطع");
   }
-
-  function startAutoTelemetryLoop() {
-    if (autoTelemetryTimer) {
-      clearInterval(autoTelemetryTimer);
-      autoTelemetryTimer = null;
-    }
-    const badge = document.getElementById("autoSyncBadge");
-    if (badge) badge.textContent = `تحديث تلقائي: كل ${Math.round(AUTO_TELEMETRY_MS / 1000)}ث`;
-
-    autoTelemetryTimer = setInterval(() => {
-      if (!document.hidden && activeOwnerNet) {
-        triggerLiveTelemetryNow(false);
-      }
-    }, AUTO_TELEMETRY_MS);
-  }
-
-  document.addEventListener("visibilitychange", () => {
-    if (!document.hidden && activeOwnerNet && isReady) {
-      triggerLiveTelemetryNow(true);
-    }
-  });
 
   async function deleteSingleCommand(cmdId) {
-    if (!cmdId || !db) return;
-    try {
-      await db.collection("commands").doc(cmdId).delete();
-      toast("تم حذف العملية");
-    } catch (e) {
-      toast("تعذر حذف العملية: " + e.message);
-    }
+    const nextCmds = store.commands.filter(c => c.id !== cmdId);
+    saveLocalState({ ...store, commands: nextCmds });
+    await pushStateToTermux();
+    renderOwner();
+    toast("تم حذف العملية");
   }
 
   async function clearAllCommands() {
-    if (!activeOwnerNet || !db) return;
-    const myCmds = store.commands.filter(c => c.networkName === activeOwnerNet);
-    if (!myCmds.length) return toast("السجل فارغ بالفعل");
-    try {
-      const batch = db.batch();
-      myCmds.forEach(c => {
-        batch.delete(db.collection("commands").doc(c.id));
-      });
-      await batch.commit();
-      toast("تم مسح سجل الأوامر بالكامل");
-    } catch (e) {
-      toast("تعذر مسح السجل: " + e.message);
-    }
+    if (!activeOwnerNet) return;
+    const nextCmds = store.commands.filter(c => c.networkName !== activeOwnerNet);
+    saveLocalState({ ...store, commands: nextCmds });
+    await pushStateToTermux();
+    renderOwner();
+    toast("تم مسح سجل الأوامر");
   }
 
   async function addManualPiece() {
-    const client = getActiveClient();
-    if (!client || !db) return;
+    if (!activeOwnerNet) return;
     const name = document.getElementById("manPieceName").value.trim();
     const ip = document.getElementById("manPieceIp").value.trim();
     const iface = document.getElementById("manPieceIface").value.trim();
     const mac = document.getElementById("manPieceMac").value.trim().toUpperCase();
     if (!name) return toast("اكتب اسم القطعة");
 
-    const docKey = activeOwnerNet;
-    const existing = store.piecesDocs[docKey] || {};
-    const items = Array.isArray(existing.items) ? existing.items : [];
-    items.push({ id: "p_" + Date.now(), networkName: activeOwnerNet, name, ip, interface: iface, mac, online: true });
-
-    await db.collection("pieces").doc(docKey).set({
-      networkName: activeOwnerNet,
-      items,
-      count: items.length,
-      updatedAt: new Date().toISOString()
-    }, { merge: true });
+    const curDoc = store.pieces[activeOwnerNet] || { networkName: activeOwnerNet, items: [] };
+    const items = Array.isArray(curDoc.items) ? [...curDoc.items] : [];
+    const nowIso = new Date().toISOString();
+    items.push({ id: "p_" + Date.now(), networkName: activeOwnerNet, name, ip, interface: iface, mac, online: true, startedAt: nowIso });
+    store.pieces[activeOwnerNet] = { networkName: activeOwnerNet, items, updatedAt: nowIso };
+    await pushStateToTermux();
 
     document.getElementById("manPieceName").value = "";
     document.getElementById("manPieceIp").value = "";
     document.getElementById("manPieceIface").value = "";
     document.getElementById("manPieceMac").value = "";
-    toast("تمت إضافة القطعة للشبكة");
+    renderOwner();
+    toast("تمت إضافة القطعة");
   }
 
   function accessAndInspectPiece() {
@@ -778,9 +823,7 @@
     const pieceUser = document.getElementById("pieceUserInput").value.trim();
     const piecePass = document.getElementById("piecePassInput").value.trim();
     if (!pieceName) return toast("اختر القطعة أولاً");
-    sendCmd("access_and_inspect_piece", `ضبط منفذ (${accessPort}) والدخول على القطعة (${pieceName})`, {
-      pieceName, accessPort, pieceUser, piecePass
-    });
+    sendCmd("access_and_inspect_piece", `ضبط منفذ (${accessPort}) والدخول على القطعة (${pieceName})`, { pieceName, accessPort, pieceUser, piecePass });
   }
 
   function runLinkDiagnosis(autoFixProgramming) {
@@ -789,9 +832,7 @@
     const user = document.getElementById("diagUser").value.trim();
     const pass = document.getElementById("diagPass").value.trim();
     if (!apIp || !staIp) return toast("أدخل IP القطعة المرسلة والمستلمة");
-    sendCmd("diagnose_link_pair", autoFixProgramming ? "فحص الربط وحل مشكلة البرمجة" : "فحص الربط وإعطاء توجيهات المسافة/التوجيه", {
-      apIp, staIp, user, pass, autoFixProgramming
-    });
+    sendCmd("diagnose_link_pair", autoFixProgramming ? "فحص الربط وحل مشكلة البرمجة" : "فحص الربط وإعطاء توجيهات", { apIp, staIp, user, pass, autoFixProgramming });
   }
 
   function toggleProvisionMode() {
@@ -806,45 +847,104 @@
     const targetUser = document.getElementById("provTargetUser").value.trim();
     const targetPass = document.getElementById("provTargetPass").value.trim();
     if (!targetIp) return toast("أدخل IP القطعة الجديدة");
-
-    if (mode === "station") {
-      const senderIp = document.getElementById("provSenderIp").value.trim();
-      const senderUser = document.getElementById("provSenderUser").value.trim();
-      const senderPass = document.getElementById("provSenderPass").value.trim();
-      const newStaticIp = document.getElementById("provNewStaticIp").value.trim();
-      if (!senderIp) return toast("حدد IP الجهاز المرسل لقراءة الاسم والتردد تلقائياً");
-      sendCmd("provision_piece", `برمجة قطعة مستلمة على المرسل (${senderIp})`, {
-        mode: "station", targetIp, targetUser, targetPass, senderIp, senderUser, senderPass, newStaticIp
-      });
-    } else {
-      const ssid = document.getElementById("provApSsid").value.trim();
-      const freq = document.getElementById("provApFreq").value.trim();
-      const width = document.getElementById("provApWidth").value;
-      const wpa = document.getElementById("provApWpa").value.trim();
-      if (!ssid) return toast("أدخل اسم الشبكة (SSID) للمرسل");
-      sendCmd("provision_piece", `برمجة قطعة مرسلة (${ssid})`, {
-        mode: "ap", targetIp, targetUser, targetPass, ssid, freq, width, wpa
-      });
-    }
+    sendCmd("provision_piece", "برمجة قطعة (" + mode + ")", { mode, targetIp, targetUser, targetPass });
   }
 
-  /* مولد وطباعة كروت هوتسبوت */
-  function onVoucherImageUpload(ev) {
-    const file = ev.target.files && ev.target.files[0];
-    if (!file) return;
-    const reader = new FileReader();
-    reader.onload = () => {
-      voucherBgDataUrl = reader.result;
-      toast("تم تحميل صورة خلفية الكرت");
-    };
-    reader.readAsDataURL(file);
+  function applyPackagesFromClient(client) {
+    const sel = document.getElementById("networkPackageSelect");
+    const pkgs = (client && Array.isArray(client.packages)) ? client.packages : [];
+    if (!sel) return;
+    if (!pkgs.length) {
+      sel.innerHTML = `<option value="">باقة مخصصة (يدوية)</option>`;
+      syncSelectedPkgHeader();
+      return;
+    }
+    sel.innerHTML = pkgs.map((p, i) => `<option value="${i}">${esc(p.name)} (${esc(p.cardsCount)} كرت)</option>`).join("");
+    sel.value = "0";
+    onNetworkPackageChange();
+  }
+
+  function onNetworkPackageChange() {
+    const client = getActiveClient();
+    const pkgs = (client && Array.isArray(client.packages)) ? client.packages : [];
+    const sel = document.getElementById("networkPackageSelect");
+    const idx = sel ? Number(sel.value) : -1;
+    const pkg = (idx >= 0 && pkgs[idx]) ? pkgs[idx] : null;
+    if (pkg) {
+      document.getElementById("vTotalCount").value = pkg.cardsCount || 20;
+      document.getElementById("vPerPage").value = pkg.perPage || 20;
+      document.getElementById("vDigitsCount").value = pkg.digitsCount || 7;
+      document.getElementById("vPrefix").value = pkg.prefix ?? "";
+      document.getElementById("vFontColor").value = pkg.fontColor || "#0f172a";
+      document.getElementById("vDataSize").value = pkg.dataSize || "1GB";
+      document.getElementById("vValidity").value = pkg.validity || "يوم واحد";
+      document.getElementById("vProfileName").value = pkg.profile || "default";
+      document.getElementById("vPriceLabel").value = pkg.price || "";
+    }
+    syncSelectedPkgHeader();
+  }
+
+  function syncSelectedPkgHeader() {
+    const countVal = document.getElementById("vTotalCount")?.value || "20";
+    const countEl = document.getElementById("selectedPkgCardsCount");
+    if (countEl) countEl.textContent = String(countVal);
+  }
+
+  function directPrintVouchers() {
+    if (!generatedVouchersList.length) generateVouchers();
+    setTimeout(() => window.print(), 150);
   }
 
   function randomDigits(len) {
     let out = "";
-    const chars = "0123456789";
-    for (let i = 0; i < len; i++) out += chars[Math.floor(Math.random() * chars.length)];
+    for (let i = 0; i < len; i++) out += Math.floor(Math.random() * 10);
     return out;
+  }
+
+  function generateInstantDaysMegaCard() {
+    const days = document.getElementById("instDaysInput").value.trim() || "يوم واحد";
+    const mega = document.getElementById("instMegaInput").value.trim() || "1024MB";
+    const prefix = document.getElementById("instPrefixInput").value.trim();
+    const digits = Math.min(14, Math.max(4, Number(document.getElementById("instDigitsInput").value || 7)));
+    const code = prefix + randomDigits(digits);
+    lastInstantCard = { network: activeOwnerNet || "الشبكة", code, days, mega };
+    document.getElementById("instOutDays").textContent = days;
+    document.getElementById("instOutMega").textContent = mega;
+    document.getElementById("instOutCode").textContent = code;
+    document.getElementById("instantCardResult").classList.remove("hidden");
+    toast("تم إنتاج الكرت الفوري");
+  }
+
+  function formatInstantShareText() {
+    if (!lastInstantCard) return "";
+    return `شبكة: ${lastInstantCard.network}\nرقم الكرت: ${lastInstantCard.code}\nالصلاحية: ${lastInstantCard.days}\nالميقا: ${lastInstantCard.mega}`;
+  }
+
+  function shareInstantWhatsapp() {
+    if (!lastInstantCard) return toast("أنتج كرتاً أولاً");
+    window.open("https://wa.me/?text=" + encodeURIComponent(formatInstantShareText()), "_blank");
+  }
+
+  async function shareInstantGeneral() {
+    if (!lastInstantCard) return toast("أنتج كرتاً أولاً");
+    const text = formatInstantShareText();
+    if (navigator.share) {
+      try { await navigator.share({ title: "كرت إنترنت", text }); return; } catch (e) {}
+    }
+    copyInstantCard();
+  }
+
+  function copyInstantCard() {
+    if (!lastInstantCard) return toast("أنتج كرتاً أولاً");
+    navigator.clipboard?.writeText(formatInstantShareText()).then(() => toast("تم نسخ بيانات الكرت")).catch(() => {});
+  }
+
+  function onVoucherImageUpload(ev) {
+    const file = ev.target.files && ev.target.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => { voucherBgDataUrl = reader.result; toast("تم تحميل صورة خلفية الكرت"); };
+    reader.readAsDataURL(file);
   }
 
   function generateVouchers() {
@@ -857,18 +957,15 @@
     const validity = document.getElementById("vValidity").value.trim();
     const profile = document.getElementById("vProfileName").value.trim() || "default";
     const priceLabel = document.getElementById("vPriceLabel").value.trim();
-
     const cols = perPage === 10 ? 2 : perPage === 15 ? 3 : perPage === 30 ? 5 : 4;
     const used = new Set();
     generatedVouchersList = [];
-
     while (generatedVouchersList.length < total) {
       const code = prefix + randomDigits(digits);
       if (used.has(code)) continue;
       used.add(code);
       generatedVouchersList.push({ code, dataSize, validity, profile, priceLabel });
     }
-
     const bgStyle = voucherBgDataUrl ? `background-image:url('${voucherBgDataUrl}');` : `background:#f8fafc;`;
     const cardsHtml = generatedVouchersList.map((v, idx) => `
       <div class="voucher-card" style="${bgStyle} color:${esc(fontColor)};">
@@ -884,20 +981,13 @@
           </div>
         </div>
       </div>`).join("");
-
-    document.getElementById("voucherPrintArea").innerHTML = `
-      <div class="voucher-sheet" style="grid-template-columns: repeat(${cols}, 1fr);">
-        ${cardsHtml}
-      </div>`;
-    toast(`تم توليد ${total} كرت جاهز للطباعة`);
+    document.getElementById("voucherPrintArea").innerHTML = `<div class="voucher-sheet" style="grid-template-columns: repeat(${cols}, 1fr);">${cardsHtml}</div>`;
+    toast(`تم توليد ${total} كرت`);
   }
 
   function downloadMikrotikRsc() {
     if (!generatedVouchersList.length) return toast("ولّد الكروت أولاً");
-    const lines = ["/ip hotspot user"];
-    generatedVouchersList.forEach(v => {
-      lines.push(`add name="${v.code}" password="" profile="${v.profile}" comment="${v.dataSize} - ${v.validity}"`);
-    });
+    const lines = ["/ip hotspot user", ...generatedVouchersList.map(v => `add name="${v.code}" password="" profile="${v.profile}" comment="${v.dataSize} - ${v.validity}"`)];
     const blob = new Blob([lines.join("\n")], { type: "text/plain;charset=utf-8" });
     const a = document.createElement("a");
     a.href = URL.createObjectURL(blob);
@@ -907,50 +997,21 @@
 
   function pushVouchersToMikrotik() {
     if (!generatedVouchersList.length) return toast("ولّد الكروت أولاً");
-    sendCmd("import_hotspot_vouchers", `إضافة ${generatedVouchersList.length} كرت هوتسبوت للميكروتيك`, {
-      vouchers: generatedVouchersList
-    });
+    sendCmd("import_hotspot_vouchers", `إضافة ${generatedVouchersList.length} كرت هوتسبوت`, { vouchers: generatedVouchersList });
   }
 
   function enableNotificationsAndSound() {
     soundEnabled = true;
-    localStorage.setItem("snc_sound_enabled", "1");
-    if ("Notification" in window) Notification.requestPermission().catch(() => {});
-    toast("تم تفعيل التنبيهات الصوتية والإشعارات");
+    localStorage.setItem("tvp_sound_enabled", "1");
+    toast("تم تفعيل التنبيهات");
   }
 
   async function markAllAlertsRead() {
-    if (!activeOwnerNet || !db) return;
-    const netAlerts = store.alerts.filter(a => a.networkName === activeOwnerNet && a.unread === true);
-    for (const a of netAlerts) {
-      await db.collection("alerts").doc(a.id).set({ unread: false }, { merge: true }).catch(() => {});
-    }
+    const nextAlerts = store.alerts.map(a => a.networkName === activeOwnerNet ? { ...a, unread: false } : a);
+    saveLocalState({ ...store, alerts: nextAlerts });
+    await pushStateToTermux();
+    renderOwner();
     toast("تم تحديد الإشعارات كمقروءة");
-  }
-
-  async function refreshPortalData() {
-    if (!db) return initDb();
-    if (activeOwnerNet) {
-      await triggerLiveTelemetryNow(true);
-    }
-    toast("تم تحديث البيانات");
-  }
-
-  function extractCpuFromClientOrCommands(client) {
-    if (client && client.lastCpuLoad !== undefined && client.lastCpuLoad !== null && client.lastCpuLoad !== "") {
-      return String(client.lastCpuLoad).replace(/%+$/, "") + "%";
-    }
-    const cpuCmd = store.commands.find(c =>
-      c.networkName === activeOwnerNet &&
-      c.type === "check_cpu_now" &&
-      c.status === "done" &&
-      c.result
-    );
-    if (cpuCmd && cpuCmd.result) {
-      const m = String(cpuCmd.result).match(/(\d+(?:\.\d+)?)\s*%/);
-      if (m) return m[1] + "%";
-    }
-    return "--%";
   }
 
   function renderOwner() {
@@ -958,71 +1019,162 @@
     const client = getActiveClient();
     if (!client) return;
 
-    applyPermissionsUI(client);
+    const pDoc = store.pieces[activeOwnerNet] || {};
+    const items = Array.isArray(pDoc.items) ? pDoc.items : [];
+    const onlineCount = items.filter(x => x.online !== false).length;
+    const offlineItems = items.filter(x => x.online === false);
+    const activeCount = Number(pDoc.activeUsersCount ?? client.activeUsersCount ?? 0);
+    const cpuText = String(pDoc.cpuLoad || client.cpuLoad || "--%");
+
     document.getElementById("clientNetName").textContent = activeOwnerNet;
     document.getElementById("clientDaysLeft").textContent = calcRemainingDays(client);
-    document.getElementById("liveCpuText").textContent = extractCpuFromClientOrCommands(client);
-
-    // Alerts
-    const netAlerts = store.alerts.filter(a => a.networkName === activeOwnerNet);
-    const unreadCount = netAlerts.filter(a => a.unread === true).length;
-    const badgeEl = document.getElementById("unreadBadge");
-    badgeEl.classList.toggle("hidden", unreadCount === 0);
-    document.getElementById("unreadCount").textContent = String(unreadCount);
-
-    document.getElementById("ownerAlertsList").innerHTML = netAlerts.length
-      ? netAlerts.slice(0, 15).map(a => `
-        <div class="notif-item ${a.unread ? "unread" : ""} ${a.category === "cpu_high" ? "cpu-high" : ""}">
-          <div class="meta"><b>${esc(a.title || "تنبيه الشبكة")}</b><span>${a.createdAt ? new Date(a.createdAt).toLocaleString("ar-EG") : ""}</span></div>
-          <div style="margin-top:4px;font-size:13px;">${esc(a.message || "")}</div>
-        </div>`).join("")
-      : `<p class="note">لا توجد إشعارات مسجلة حالياً.</p>`;
-
-    // Pieces & Active stats
-    const pDoc = store.piecesDocs[activeOwnerNet] || {};
-    const items = Array.isArray(pDoc.items) ? pDoc.items : [];
-    document.getElementById("statActiveCount").textContent = String(client.activeUsersCount ?? 0);
+    document.getElementById("liveCpuText").textContent = cpuText;
+    document.getElementById("summaryActiveCount").textContent = String(activeCount);
+    document.getElementById("summaryPiecesStatus").textContent = `${onlineCount}/${items.length} متصل`;
+    document.getElementById("statActiveCount").textContent = String(activeCount);
     document.getElementById("statPiecesCount").textContent = String(items.length);
-    document.getElementById("statOnlinePieces").textContent = String(items.filter(x => x.online !== false).length);
+    document.getElementById("statOnlinePieces").textContent = String(onlineCount);
+
+    const discBox = document.getElementById("disconnectedPiecesBox");
+    if (discBox) {
+      discBox.innerHTML = offlineItems.length
+        ? offlineItems.map(d => `
+          <div class="disc-item">
+            <div class="meta"><b>${esc(d.name || d.ip || "قطعة")}</b><span class="status st-error">مفصولة</span></div>
+            <div class="note">IP: ${esc(d.ip || "-")} | وقت الفصل: <b>${esc(formatTimeAr(d.disconnectedAt))}</b></div>
+          </div>`).join("")
+        : `<p class="note">لا توجد قطع مفصولة حالياً.</p>`;
+    }
+
+    const liveBox = document.getElementById("livePiecesViewerBox");
+    if (liveBox) {
+      liveBox.innerHTML = items.length
+        ? `<div class="list-item">${items.map(p => `
+            <div class="meta" style="padding:5px 0;border-top:1px solid var(--border);">
+              <span><b>${esc(p.name || p.ip || "قطعة")}</b> (${esc(p.ip || "-")})</span>
+              <span class="status ${p.online !== false ? "st-done" : "st-error"}">${p.online !== false ? "متصل" : "مفصول"}</span>
+            </div>`).join("")}</div>`
+        : `<p class="note">لا توجد قطع مسجلة بعد في وضع Termux/المحلي.</p>`;
+    }
 
     const sel = document.getElementById("selectedPieceSelect");
     if (sel) {
-      const prev = sel.value;
-      sel.innerHTML = items.map(p => `<option value="${esc(p.name)}">${esc(p.name)} (${esc(p.ip || p.mac || "-")})</option>`).join("");
-      if (prev && items.some(p => p.name === prev)) sel.value = prev;
+      sel.innerHTML = items.map(p => `<option value="${esc(p.name)}">${esc(p.name)} (${esc(p.ip || "-")})</option>`).join("");
     }
 
     document.getElementById("piecesStatusList").innerHTML = items.length
       ? items.map(p => `
         <div class="list-item">
-          <div class="meta">
-            <b>${esc(p.name)}</b>
-            <span class="status ${p.online === false ? "st-error" : "st-done"}">${p.online === false ? "مفصولة" : "شغالة"}</span>
-          </div>
+          <div class="meta"><b>${esc(p.name || p.ip || "قطعة")}</b><span class="status ${p.online !== false ? "st-done" : "st-error"}">${p.online !== false ? "شغالة" : "مفصولة"}</span></div>
           <div class="note">IP: ${esc(p.ip || "-")} | المنفذ: ${esc(p.interface || "-")} | MAC: ${esc(p.mac || "-")}</div>
         </div>`).join("")
-      : `<p class="note">لا توجد قطع مسجلة بعد. اضغط تحديث الأكتف والنمبرج أو أضف قطعة يدوياً.</p>`;
+      : `<p class="note">أضف قطعة أو أرسل بيانات عبر Termux.</p>`;
 
-    // Commands history
-    const myCmds = store.commands.filter(c => c.networkName === activeOwnerNet && !c.autoSync);
+    const myCmds = store.commands.filter(c => c.networkName === activeOwnerNet);
     document.getElementById("clientCommandsList").innerHTML = myCmds.length
       ? myCmds.slice(0, 20).map(c => `
         <div class="list-item">
           <div class="meta">
             <b>${esc(c.typeLabel || c.type)}</b>
-            <div style="display:flex; gap:6px; align-items:center;">
+            <div style="display:flex;gap:6px;align-items:center;">
               <span class="status st-${esc(c.status || "pending")}">${esc(c.status)}</span>
               <button type="button" class="danger btn-sm" onclick="deleteSingleCommand('${esc(c.id)}')">حذف</button>
             </div>
           </div>
           ${c.result ? `<div class="note" style="color:#e2e8f0;">${esc(c.result)}</div>` : ""}
         </div>`).join("")
-      : `<p class="note">لا توجد أوامر منفذة بعد.</p>`;
+      : `<p class="note">لا توجد أوامر مسجلة.</p>`;
   }
 
   function onPieceSelected() {}
 
-  initDb();
+  let liveStream = null;
+
+  function saveBridgeUrlFromInput() {
+    const inp = document.getElementById("bridgeUrlInput");
+    const val = (inp ? inp.value : "").trim() || "http://127.0.0.1:8787";
+    localStorage.setItem(BRIDGE_URL_KEY, val.replace(/\/+$/, ""));
+    connectLiveStream();
+    pullFromTermux(true);
+  }
+
+  async function addLocalNetworkClient() {
+    const netName = (document.getElementById("newNetNameInput")?.value || "").trim();
+    const pin = (document.getElementById("newNetPinInput")?.value || "").trim() || "1234";
+    const days = Math.max(1, Number(document.getElementById("newNetDaysInput")?.value || 30));
+    if (!netName) return toast("أدخل اسم الشبكة");
+
+    const clients = [...store.clients];
+    const idx = clients.findIndex(c => c.networkName === netName);
+    const netObj = {
+      networkName: netName,
+      pin,
+      days,
+      startDate: new Date().toISOString(),
+      active: true,
+      cpuLoad: "8%",
+      activeUsersCount: 0,
+      packages: [
+        { name: "باقة يومية", cardsCount: 20, perPage: 20, digitsCount: 7, prefix: "NET-", fontColor: "#0f172a", dataSize: "1GB", validity: "يوم واحد", profile: "default", price: "200 ريال" }
+      ],
+      permissions: {
+        canAutoAlerts: true,
+        canMonitorActive: true,
+        canMikrotikLogin: true,
+        canAutoHeal: true,
+        canAccessPieces: true,
+        canMonitorLinks: true,
+        canProvisionPiece: true,
+        canPrintVouchers: true,
+        canLinkGuidance: true
+      }
+    };
+    if (idx !== -1) clients[idx] = { ...clients[idx], ...netObj };
+    else clients.push(netObj);
+
+    saveLocalState({ ...store, clients });
+    await pushStateToTermux();
+    document.getElementById("loginNetworkInput").value = netName;
+    document.getElementById("loginPin").value = pin;
+    toast("تم حفظ الشبكة (" + netName + ")");
+  }
+
+  function connectLiveStream() {
+    if (liveStream) {
+      try { liveStream.close(); } catch (e) {}
+      liveStream = null;
+    }
+    const url = getBridgeUrl();
+    const inp = document.getElementById("bridgeUrlInput");
+    if (inp && !inp.value) inp.value = url;
+
+    try {
+      liveStream = new EventSource(url + "/api/stream");
+      liveStream.onmessage = ev => {
+        try {
+          const data = JSON.parse(ev.data || "{}");
+          if (data && typeof data === "object") {
+            saveLocalState(data);
+            const statusEl = document.getElementById("connStatus");
+            if (statusEl) statusEl.textContent = "مراقبة فورية لحظية عبر Termux (" + url + ")";
+            renderOwner();
+          }
+        } catch (err) {}
+      };
+      liveStream.onerror = () => {
+        // Fallback fast sync every 2 seconds if SSE reconnects
+      };
+    } catch (e) {}
+  }
+
+  autoTimer = setInterval(() => {
+    if (!document.hidden) {
+      pullFromTermux(false);
+    }
+  }, 2000);
+
+  connectLiveStream();
+  pullFromTermux(false);
 </script>
 </body>
 </html>
